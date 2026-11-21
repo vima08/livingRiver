@@ -4,8 +4,9 @@ extends Node2D
 
 const Preview = preload("res://scripts/editor/river_preview.gd")
 const RockScene = preload("res://scenes/art/rock.tscn")
+const Layout = preload("res://scripts/river_layout.gd")
 
-@export_enum("Base", "Fork", "Refuel", "Luma", "Koya") var preview_region: int = 0:
+@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool") var preview_region: int = 0:
 	set(value):
 		preview_region = value
 		if Engine.is_editor_hint() and is_node_ready():
@@ -38,6 +39,8 @@ var island_right := PackedVector2Array()
 var water_strokes := PackedVector2Array()
 var water_glints := PackedVector2Array()
 
+@onready var whirlpool := $Whirlpool
+
 func _ready() -> void:
 	if Engine.is_editor_hint() or not get_parent().has_method("river_center"):
 		game = Preview.new()
@@ -49,6 +52,7 @@ func _ready() -> void:
 		canopy_textures.append(load("res://assets/visual/canopy_%02d.svg" % variant))
 	current_textures = [preload("res://assets/visual/current_gentle.svg"), preload("res://assets/visual/current_rapids.svg") ]
 	if Engine.is_editor_hint() or game is Preview:
+		whirlpool.geometry_changed.connect(_update_preview)
 		_update_preview()
 
 func _process(_delta: float) -> void:
@@ -62,11 +66,17 @@ func _process(_delta: float) -> void:
 func _update_preview() -> void:
 	if not game is Preview:
 		return
-	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0]
+	var whirlpool_center: Vector2 = whirlpool.world_center()
+	var approach_sign := -1.0 if preview_southbound else 1.0
+	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y, whirlpool_center.y + 180.0 * approach_sign]
 	var y: float = positions[preview_region]
 	game.boat_pos = Vector2(game.river_center(y), y)
 	if preview_region == 1:
 		game.boat_pos.x -= 160.0
+	if preview_region == 6:
+		game.boat_pos = game.neri_pos
+	if preview_region == 7:
+		game.boat_pos.x = whirlpool_center.x - whirlpool.radius - 55.0
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
 	game.travel_sign = 1.0 if preview_southbound else -1.0
 	_sync_scenes()
@@ -75,6 +85,7 @@ func _update_preview() -> void:
 func _sync_scenes() -> void:
 	if not has_node("Boat"):
 		return
+	_sync_whirlpool()
 	if _rock_nodes.size() != game.rocks.size():
 		for node in _rock_nodes:
 			node.free()
@@ -88,14 +99,16 @@ func _sync_scenes() -> void:
 		_position_asset(_rock_nodes[i], game.rocks[i].pos, 110.0)
 	_position_asset($Boat, game.boat_pos, 100.0)
 	$Boat.rotation = game.boat_angle()
-	$Boat.set_boat_state(not game.manifest.pending_for_stop("koya").is_empty(), not game.manifest.pending_for_stop("luma").is_empty(), game.hull < 40)
+	$Boat.set_boat_state(game.manifest.has_cargo("Water filters"), game.manifest.has_cargo("Food"), game.hull < 40)
 	_position_asset($FuelBuoy, game.fuel_pickup, 100.0)
 	$FuelBuoy.visible = $FuelBuoy.visible and not game.pickup_taken
 	_position_asset($BaseLanding, game.base_pos, 200.0)
 	_position_asset($LumaLanding, game.luma_pos, 300.0)
 	_position_asset($KoyaLanding, game.dock_pos, 300.0)
+	_position_asset($NeriLanding, game.neri_pos, 220.0)
 	$LumaLanding.set_received(game.completed_order("luma_food"))
 	$KoyaLanding.set_received(game.completed_order("koya_filters"))
+	$NeriLanding.set_received(game.completed_order("neri_filters"))
 	for node in [$FuelBuoy, $LumaLanding, $KoyaLanding]:
 		if node.visible and node.has_method("set_animation_time"):
 			node.set_animation_time(game.elapsed)
@@ -103,8 +116,17 @@ func _sync_scenes() -> void:
 		var code: String = preload("res://scripts/localization.gd").locale
 		if code != _locale:
 			_locale = code
-			for node in [$BaseLanding, $LumaLanding, $KoyaLanding]:
+			for node in [$BaseLanding, $LumaLanding, $KoyaLanding, $NeriLanding]:
 				node.refresh_locale()
+
+func _sync_whirlpool() -> void:
+	var center: Vector2 = whirlpool.world_center()
+	var screen_y: float = center.y - game.camera_y
+	var radius: float = whirlpool.radius
+	whirlpool.visible = screen_y > -radius and screen_y < 720.0 + radius
+	if whirlpool.visible:
+		whirlpool.position = Vector2(center.x, screen_y)
+		whirlpool.set_animation_time(game.elapsed)
 
 func _position_asset(node: Node2D, world_position: Vector2, margin: float) -> void:
 	node.position = _screen(world_position)
@@ -122,6 +144,8 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), WATER)
 	_draw_water()
 	_draw_banks()
+	if _branch_visible():
+		_draw_tributary()
 	_draw_island()
 	_draw_boat()
 
@@ -152,6 +176,55 @@ func _draw_water() -> void:
 	draw_multiline(water_glints, Color(0.65, 0.85, 0.72, 0.22), 1.5, true)
 	_draw_current_marks()
 
+func _branch_visible() -> bool:
+	return game.camera_y < Layout.BRANCH_JOIN_Y and game.camera_y + 720.0 > Layout.BRANCH_END_Y
+
+func _draw_tributary() -> void:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var separated := PackedVector2Array()
+	var top := maxf(Layout.BRANCH_END_Y + 0.01, game.camera_y - 48.0)
+	var bottom := minf(Layout.BRANCH_JOIN_Y - 0.01, game.camera_y + 768.0)
+	var count := int(ceil((bottom - top) / 12.0))
+	for i in range(count + 1):
+		var y := lerpf(top, bottom, float(i) / maxf(1.0, count))
+		var interval := Layout.branch_interval(y)
+		var main_left := Layout.river_center(y) - Layout.river_half_width(y)
+		left.append(_screen(Vector2(minf(interval.x, main_left), y)))
+		right.append(_screen(Vector2(minf(interval.y, main_left + 6.0), y)))
+		if interval.y < main_left:
+			separated.append(_screen(Vector2(interval.y, y)))
+	var polygon := left.duplicate()
+	for i in range(right.size() - 1, -1, -1):
+		polygon.append(right[i])
+	if polygon.size() < 4:
+		return
+	draw_colored_polygon(polygon, WATER)
+	draw_polyline(left, Color("d1c28b"), 3.0, true)
+	if separated.size() > 1:
+		draw_polyline(separated, Color("d1c28b"), 3.0, true)
+	var strokes := PackedVector2Array()
+	for row in range(int(floor(top / 115.0)), int(ceil(bottom / 115.0))):
+		var y := float(row) * 115.0
+		var interval := Layout.branch_interval(y)
+		if interval == Vector2.ZERO:
+			continue
+		for column in range(3):
+			var x := lerpf(interval.x, interval.y, float(column + 1) / 4.0)
+			if x > Layout.river_center(y) - Layout.river_half_width(y):
+				continue
+			var pos := _screen(Vector2(x, y))
+			strokes.append(pos)
+			strokes.append(pos + Vector2(sin(game.elapsed + row) * 3.0, 48))
+		draw_set_transform(_screen(Vector2(Layout.branch_center(y), y)))
+		var flow := Layout.current_at(Vector2(Layout.branch_center(y), y))
+		if flow.length() > 4.0:
+			draw_set_transform(_screen(Vector2(Layout.branch_center(y), y)), flow.angle() + PI * 0.5)
+			draw_texture_rect(current_textures[0], Rect2(-20, -25, 40, 50), false)
+		draw_set_transform(Vector2.ZERO)
+	if not strokes.is_empty():
+		draw_multiline(strokes, Color(0.42, 0.74, 0.65, 0.15), 2.0, true)
+
 func _draw_current_marks() -> void:
 	# Sparse world-anchored arrows move in the same direction as the physical flow.
 	# Double broken chevrons identify fast water through pattern as well as color.
@@ -165,7 +238,7 @@ func _draw_current_marks() -> void:
 			var island_width: float = game.island_half_width(world_y)
 			if island_width > 0.0 and absf(world_pos.x - game.island_center(world_y)) < island_width + 20.0:
 				continue
-			var flow: Vector2 = game.current_at(world_pos)
+			var flow := Layout.current_at(world_pos)
 			var speed := flow.length()
 			if speed < 5.0:
 				continue
@@ -213,6 +286,8 @@ func _append_island_section(world_y: float) -> void:
 	island_right.append(Vector2(center + width, screen_y))
 
 func _draw_banks() -> void:
+	# Camera bounds stay fixed throughout this draw; reuse the tributary cull.
+	var branch_visible := _branch_visible()
 	for side in [-1.0, 1.0]:
 		var edge := PackedVector2Array()
 		var shallow := PackedVector2Array()
@@ -244,6 +319,10 @@ func _draw_banks() -> void:
 			for layer in range(4):
 				var seed_value: float = float(row * 11 + layer * 31) + side * 9.0
 				var point := Vector2(edge_x + side * (39.0 + layer * 77.0 + _noise(seed_value) * 23.0), wy - game.camera_y + _noise(seed_value + 2) * 27.0)
+				if side < 0 and branch_visible:
+					var branch := Layout.branch_interval(wy)
+					if branch != Vector2.ZERO and point.x > branch.x - 65 and point.x < branch.y + 65:
+						continue
 				# Leave the contemporary village clearing open at the final dock.
 				if side > 0 and absf(wy - game.dock_pos.y) < 235.0:
 					continue
@@ -251,6 +330,8 @@ func _draw_banks() -> void:
 					continue
 				_draw_canopy(point, 29.0 + _noise(seed_value + 8) * 21.0, seed_value)
 			if row % 3 == 0:
+				if side < 0 and branch_visible and Layout.branch_half_width(wy) > 0:
+					continue
 				_draw_palm(Vector2(edge_x + side * 67.0, wy - game.camera_y), float(row) + side)
 
 func _draw_canopy(pos: Vector2, radius: float, seed_value: float) -> void:

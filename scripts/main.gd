@@ -1,6 +1,7 @@
 extends Node2D
 
 const Layout = preload("res://scripts/river_layout.gd")
+const Routes = preload("res://scripts/river_routes.gd")
 const Hud = preload("res://scripts/hud.gd")
 const ROUTE_LENGTH := 26000.0
 const BOAT_RADIUS := 18.0
@@ -17,6 +18,9 @@ const Text = preload("res://scripts/localization.gd")
 const FrontEnd = preload("res://scripts/front_end.gd")
 const Audio = preload("res://scripts/river_audio.gd")
 const Contracts = preload("res://scripts/river_contracts.gd")
+const Whirlpool = preload("res://scripts/art/whirlpool_art.gd")
+
+@onready var whirlpool: Whirlpool = $RiverWorld/Whirlpool
 
 var boat_pos := Vector2(640, 0)
 var velocity := Vector2.ZERO
@@ -69,6 +73,7 @@ var _notice_templates: Dictionary = {}
 var contract_id := "base_light"
 var travel_sign := -1.0
 var base_pos := Vector2.ZERO
+var neri_pos := Vector2.ZERO
 var depot_return_screen := ""
 
 func contract() -> Dictionary:
@@ -78,17 +83,41 @@ func landing_name(id: String) -> String:
 	return str(Contracts.LANDINGS.get(id, id))
 
 func landing_position(id: String) -> Vector2:
-	return luma_pos if id == "luma" else dock_pos if id == "koya" else base_pos
+	return {"base": base_pos, "luma": luma_pos, "koya": dock_pos, "neri": neri_pos}.get(id, base_pos)
 
 func route_distance_total() -> float:
-	var job := contract()
-	return absf(float(Contracts.LANDING_Y[job.destination]) - float(Contracts.LANDING_Y[job.origin]))
+	return contract_distance(contract_id)
+
+func contract_distance(id: String) -> float:
+	var job := Contracts.job(id)
+	if job.is_empty():
+		return 0.0
+	return Routes.distance(landing_position(job.origin), landing_position(job.destination), job.origin == "neri", job.destination == "neri")
 
 func route_distance_remaining() -> float:
-	return boat_pos.distance_to(next_stop_position())
+	var order: Dictionary = manifest.next_order()
+	var target := str(order.get("stop", contract().destination))
+	return Routes.distance(boat_pos, landing_position(target), Routes.on_branch(boat_pos), target == "neri")
 
 func boat_angle() -> float:
 	return (PI if travel_sign > 0 else 0.0) - travel_sign * clampf(velocity.x / 750.0, -0.22, 0.22)
+
+func junction_notice() -> String:
+	if boat_pos.y < Layout.BRANCH_SPLIT_Y and boat_pos.y > Layout.BRANCH_END_Y:
+		var expected_branch: bool = contract_id in ["luma_neri", "neri_luma"]
+		if Routes.on_branch(boat_pos) != expected_branch:
+			return "WRONG CHANNEL / Stop with S, reverse with 9/W, or R to recover."
+	if travel_sign < 0 and boat_pos.y < Layout.BRANCH_JOIN_Y + 800.0 and boat_pos.y > Layout.BRANCH_SPLIT_Y:
+		return "JUNCTION / LEFT: Neri | RIGHT: Koya"
+	return ""
+
+func whirlpool_notice() -> String:
+	var distance_ahead := (whirlpool.world_center().y - boat_pos.y) * travel_sign
+	if distance_ahead < -whirlpool.radius or distance_ahead > 530.0:
+		return ""
+	if travel_sign < 0:
+		return "WHIRLPOOL / Pass between rock and swirl. Watch for drift."
+	return "WHIRLPOOL / Pass between rock and swirl. The west rim flows upstream."
 
 func open_map() -> void:
 	if ui_screen in ["language", "settings", "credits"]:
@@ -193,6 +222,8 @@ func completed_order(id: String) -> bool:
 	return manifest.completed_order(id)
 
 func nearby_stop() -> String:
+	if boat_pos.distance_to(neri_pos) < 95:
+		return "neri"
 	if boat_pos.distance_to(base_pos) < 95:
 		return "base"
 	if boat_pos.distance_to(luma_pos) < 95:
@@ -306,7 +337,10 @@ func island_half_width(y: float) -> float:
 	return Layout.island_half_width(y)
 
 func current_at(pos: Vector2) -> Vector2:
-	return Layout.current_at(pos)
+	var current := Layout.current_at(pos)
+	if is_instance_valid(whirlpool):
+		current += whirlpool.get_velocity(pos)
+	return current
 
 func speed_kmh() -> float:
 	return velocity.length() * METERS_PER_WORLD_UNIT * 3.6
@@ -392,6 +426,7 @@ func build_route() -> void:
 	base_pos = layout.base_pos
 	dock_pos = layout.dock_pos
 	luma_pos = layout.luma_pos
+	neri_pos = layout.neri_pos
 
 func reset_run() -> void:
 	if not ui_screen.is_empty():
@@ -557,7 +592,10 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 			unload_progress = 0
 	else:
 		unload_progress = 0
-		var already_delivered := completed_order("luma_food" if stop == "luma" else "koya_filters")
+		var already_delivered := false
+		for order: Dictionary in manifest.orders:
+			if order.stop == stop and order.completed:
+				already_delivered = true
 		var mooring: bool = manifest.orders.is_empty() and stop == contract().destination
 		if unloading and not stop.is_empty() and manifest.pending_for_stop(stop).is_empty() and not already_delivered and not mooring:
 			unload_notice = "No matching cargo for this landing. Continue to the next request."
@@ -568,28 +606,39 @@ func can_deliver() -> bool:
 	return state == "running" and matching and velocity.length() < DOCK_SPEED
 
 func resolve_collisions() -> void:
-	# A narrow capsule follows the hull rather than an oversized bounding circle.
 	var axis := Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
-	for endpoint: Vector2 in [axis, -axis]:
-		var sample := boat_pos + endpoint
-		var center := river_center(sample.y)
-		var limit := river_half_width(sample.y) - BOAT_RADIUS
-		if absf(sample.x - center) > limit:
-			boat_pos.x += clampf(sample.x, center - limit, center + limit) - sample.x
-			take_impact(velocity.length())
-			velocity.x *= -0.35
-	# Sample the same island cross sections used by the renderer with hull support.
-	for endpoint: Vector2 in [axis, Vector2.ZERO, -axis]:
-		var sample := boat_pos + endpoint
-		var half := island_half_width(sample.y)
-		if half <= 0:
-			continue
-		var center := island_center(sample.y)
-		if absf(sample.x - center) < half + BOAT_RADIUS:
-			var side := -1.0 if sample.x < center else 1.0
-			boat_pos.x += center + side * (half + BOAT_RADIUS) - sample.x
-			take_impact(velocity.length())
-			velocity.x = side * 35
+	if boat_pos.y < Layout.BRANCH_JOIN_Y + 60.0 and boat_pos.y > Layout.BRANCH_END_Y - 80.0:
+		for endpoint: Vector2 in [axis, Vector2.ZERO, -axis]:
+			var sample := boat_pos + endpoint
+			var resolved: Vector2 = Layout.resolve_bank(sample, BOAT_RADIUS)
+			if not resolved.is_equal_approx(sample):
+				boat_pos += resolved - sample
+				take_impact(velocity.length())
+				velocity.x *= -0.35
+				if resolved.y != sample.y:
+					velocity.y *= -0.25
+	else:
+		for endpoint: Vector2 in [axis, -axis]:
+			var sample := boat_pos + endpoint
+			var center := river_center(sample.y)
+			var limit := river_half_width(sample.y) - BOAT_RADIUS
+			if absf(sample.x - center) > limit:
+				boat_pos.x += clampf(sample.x, center - limit, center + limit) - sample.x
+				take_impact(velocity.length())
+				velocity.x *= -0.35
+		# Sample the same island cross sections used by the renderer with hull support.
+		for endpoint: Vector2 in [axis, Vector2.ZERO, -axis]:
+			var sample := boat_pos + endpoint
+			var half := island_half_width(sample.y)
+			if half <= 0:
+				continue
+			var center := island_center(sample.y)
+			if absf(sample.x - center) < half + BOAT_RADIUS:
+				var side := -1.0 if sample.x < center else 1.0
+				boat_pos.x += center + side * (half + BOAT_RADIUS) - sample.x
+				take_impact(velocity.length())
+				velocity.x = side * 35
+
 	for rock: Dictionary in rocks:
 		var segment_start := boat_pos - axis
 		var nearest := Geometry2D.get_closest_point_to_segment(rock.pos, segment_start, boat_pos + axis)
@@ -626,13 +675,20 @@ func play_tone(frequency: float, _duration: float) -> void:
 
 func pilot_controls() -> Array:
 	var target_x := river_center(boat_pos.y + travel_sign * 160)
+	if contract_id in ["luma_neri", "neri_luma"] and boat_pos.y < Layout.BRANCH_JOIN_Y:
+		target_x = Layout.branch_center(boat_pos.y + travel_sign * 160)
 	# This opt-in evidence pilot steers the same simulation as keyboard input.
 	# Look ahead around protruding rocks instead of assuming center water is safe.
 	for rock: Dictionary in rocks:
+		if contract_id in ["luma_neri", "neri_luma"] and boat_pos.y < Layout.BRANCH_JOIN_Y:
+			break
 		var ahead: float = (rock.pos.y - boat_pos.y) * travel_sign
 		if ahead > -90 and ahead < 350 and absf(target_x - rock.pos.x) < rock.radius + 75:
 			var side := signf(river_center(rock.pos.y) - rock.pos.x)
 			target_x = rock.pos.x + side * (rock.radius + 85)
+	var whirlpool_center := whirlpool.world_center()
+	if absf(boat_pos.y - whirlpool_center.y) < whirlpool.radius + 145.0:
+		target_x = minf(target_x, whirlpool_center.x - whirlpool.radius - 48.0)
 	var approach_start := -7000.0 if travel_sign < 0 else -7300.0
 	var approach_end := -11600.0 if travel_sign < 0 else -11800.0
 	if boat_pos.y < approach_start and boat_pos.y > approach_end:

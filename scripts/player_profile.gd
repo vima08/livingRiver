@@ -2,7 +2,9 @@ class_name RiverProfile
 extends RefCounted
 
 const DELIVERY_REWARD := 100
+# Only these orders existed in version 2 and sealed migration receipts.
 const ORDER_REWARDS := {"luma_food": 60, "koya_filters": DELIVERY_REWARD}
+const MAX_RECEIPT_ORDERS := 2
 const ENGINE_PRICE := 100
 const MAX_VALUE := 1000000000
 const ENGINE_IDS := ["river_twin", "river_triple"]
@@ -91,11 +93,13 @@ func _valid(data: Variant) -> bool:
 		return false
 	if not _whole(data.receipt_mission, 0, int(data.next_mission_id) - 1) or not data.receipt_orders is Array:
 		return false
-	if data.receipt_orders.size() > ORDER_REWARDS.size():
+	if data.receipt_orders.size() > MAX_RECEIPT_ORDERS:
 		return false
+	# v2 predates tributaries: do not reinterpret malformed legacy IDs as valid.
+	var allowed_orders: Dictionary = ORDER_REWARDS if int(data.version) == 2 else Contracts.ORDERS
 	var seen_orders: Array[String] = []
 	for order_id in data.receipt_orders:
-		if not order_id is String or not ORDER_REWARDS.has(order_id) or order_id in seen_orders:
+		if not order_id is String or not allowed_orders.has(order_id) or order_id in seen_orders:
 			return false
 		seen_orders.append(order_id)
 	if int(data.receipt_mission) == 0 and not seen_orders.is_empty():
@@ -118,6 +122,9 @@ func _valid(data: Variant) -> bool:
 		return false
 	# Empty context is a fresh or migrated profile: historical receipts are sealed.
 	if data.receipt_contract.is_empty():
+		for order_id: String in seen_orders:
+			if not ORDER_REWARDS.has(order_id):
+				return false
 		return data.receipt_terminal and data.current_landing == "base"
 	if not Contracts.JOBS.has(data.receipt_contract) or int(data.receipt_mission) == 0:
 		return false
@@ -263,7 +270,7 @@ func award_order(mission_id: int, order_id: String) -> bool:
 	# A migrated v1 paid mission has no per-order receipts and must never pay again.
 	if mission_id <= last_rewarded_mission and (receipt_mission != mission_id or receipt_orders.is_empty()):
 		return false
-	var reward: int = ORDER_REWARDS[order_id]
+	var reward: int = Contracts.ORDERS[order_id].reward
 	if credits > MAX_VALUE - reward:
 		return false
 	var previous := _data()

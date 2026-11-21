@@ -120,7 +120,7 @@ The unchecked mixed/human items preserve the original evidence limits. Technical
 
 ## After this milestone
 
-Use observed repeated journeys to choose the next addition. A small radio report about river conditions or one persistent visible service consequence would connect the concept to actual player choices. Defer new villages, procedural contracts, seasonal water, repair costs, refrigeration, drones, wildlife encounters, combat and a general campaign until continuity, upstream handling and performance pass. No milestone-6 implementation is authorized here.
+The player's subsequent feedback prioritizes a graphical map and less linear geography. [sixthSteps.md](sixthSteps.md) now plans a visual departure map followed by one real tributary and a fourth landing, with two local deliveries using existing cargo. It preserves the accepted fifth milestone and the later cruise/editor-asset changes. Radio reports and a persistent visible service consequence are possible follow-ups after that experiment. Procedural contracts, seasonal water, repair costs, refrigeration, drones, wildlife encounters, combat and a general campaign remain deferred. This is planning only; no milestone-6 implementation is authorized here.
 
 ## Ready-to-use implementation task
 

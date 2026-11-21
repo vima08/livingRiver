@@ -6,9 +6,15 @@
 [ext_resource type="PackedScene" path="res://scenes/art/base_landing.tscn" id="4_base"]
 [ext_resource type="PackedScene" path="res://scenes/art/luma_landing.tscn" id="5_luma"]
 [ext_resource type="PackedScene" path="res://scenes/art/koya_landing.tscn" id="6_koya"]
+[ext_resource type="PackedScene" path="res://scenes/art/neri_landing.tscn" id="7_neri"]
+[ext_resource type="PackedScene" path="res://scenes/art/whirlpool.tscn" id="8_whirlpool"]
 
 [node name="RiverWorld" type="Node2D" unique_id=1447157986]
 script = ExtResource("1_view")
+
+[node name="Whirlpool" parent="." instance=ExtResource("8_whirlpool")]
+visible = false
+center = Vector2(837, -6250)
 
 [node name="Rocks" type="Node2D" parent="." unique_id=1791214872]
 
@@ -29,3 +35,6 @@ position = Vector2(716.9059, -25480)
 
 [node name="Boat" parent="." unique_id=1409381682 instance=ExtResource("2_boat")]
 position = Vector2(640, 520)
+
+[node name="NeriLanding" parent="." instance=ExtResource("7_neri")]
+visible = false

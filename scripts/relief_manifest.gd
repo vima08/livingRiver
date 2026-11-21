@@ -97,3 +97,9 @@ func full_load() -> bool:
 		if not order.completed:
 			aboard += 1
 	return aboard > 1
+
+func has_cargo(cargo_name: String) -> bool:
+	for order: Dictionary in orders:
+		if not order.completed and order.cargo == cargo_name:
+			return true
+	return false

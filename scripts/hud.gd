@@ -130,7 +130,7 @@ class HudCanvas extends Control:
 		var ended: bool = game.state in ["success", "partial", "failure"]
 		box(Rect2(22, 18, 1236, 58), Color(0.035, 0.12, 0.11, 0.95), 13, Color("496f5e"))
 		text(Vector2(42, 44), "LIVING RIVER", 23)
-		text(Vector2(43, 62), Text.t("%s / %s", [game.contract().title, "Upstream / north" if game.travel_sign < 0 else "Downstream / south"]), 10, mint)
+		text(Vector2(43, 62), Text.t("%s / %s", [game.contract().title, "Northbound" if game.travel_sign < 0 else "Southbound"]), 10, mint)
 		resource(265, "HULL", game.hull, mint)
 		resource(460, "FUEL", game.fuel, orange if game.fuel > 22 else Color("ef735d"))
 		for i in game.manifest.orders.size():
@@ -195,12 +195,16 @@ class HudCanvas extends Control:
 			message = Text.t("%s / Enter the circle. Tap S to stop.", [next_name])
 		elif game.fuel < 22:
 			message = "LOW FUEL / Watch for the refuel buoy."
+		elif not game.whirlpool_notice().is_empty():
+			message = game.whirlpool_notice()
 		elif (game.travel_sign < 0 and game.boat_pos.y < -6400 and game.boat_pos.y > -7600) or (game.travel_sign > 0 and game.boat_pos.y > -12400 and game.boat_pos.y < -11200):
 			message = "FORK / LEFT: wide, forgiving | RIGHT: stronger southward rapids"
 		elif game.island_half_width(game.boat_pos.y) > 0:
 			message = "RAPIDS / Strong southward flow. Keep clear of rocks." if game.boat_pos.x > game.island_center(game.boat_pos.y) else "WIDE CHANNEL / Gentle southward flow. More room."
 		if stop.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
 			message = "STOP PASSED / Brake, select 9 below 8 km/h and return to the landing."
+		if stop.is_empty() and not game.junction_notice().is_empty():
+			message = game.junction_notice()
 		box(Rect2(280, 94, 720, 36), Color(0.035, 0.12, 0.11, 0.94), 8)
 		text(Vector2(296, 118), message, 15)
 		if not game.unload_notice.is_empty():
@@ -252,6 +256,9 @@ class HudCanvas extends Control:
 			y += 27
 		if game.completed_order("koya_filters"):
 			text(Vector2(130, y), "Koya's crew can run the filtered-water pump and clinic radio.", 16)
+			y += 27
+		if game.completed_order("neri_filters"):
+			text(Vector2(130, y), "Neri's crew installed the delivered water filters.", 16)
 			y += 27
 		text(Vector2(130, 521), Text.t("Saved this run: %d support / Balance: %d", [game.run_support, game.profile.credits]), 18, mint)
 		text(Vector2(130, 553), "R: plan next trip / B: depot", 19, orange)

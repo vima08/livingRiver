@@ -43,7 +43,15 @@ River geography stays north-up and current zones flow south. The old north-assis
 
 ## Gauntlet workflow
 
-The player has explicitly accepted milestone 5 as playable and successful. Latest concept direction is a more graphical map and branching tributaries/side streams; keep these as documentation-only future work until requested. Do not reopen the accepted step solely because earlier granular human checks were not individually reported; retain their actual evidence limits.
+The player has explicitly accepted milestones 5 and 6 as playable and successful. Milestone 6 implements the graphical map and one tributary. Do not reopen accepted steps solely because earlier granular human checks were not individually reported; retain their actual evidence limits.
+
+Milestone 6 in `doc/sixthSteps.md` adds the graphical departure map, one real tributary/Neri landing and a Luma–Neri delivery/return pair. Read it before changing this milestone and consult the workbench for actual review status and retained technical limitations.
+
+The user decides when manual playtests are needed; several implementation steps may occur between tests. Do not routinely request a playtest after every step or block each increment on new human feedback. Continue automated checks, actual graphical reviews and fresh-context critics within the authorized scope. Report unperformed human/listening checks as limitations, without claiming they passed. Apply this scheduling preference to future plans as well as implementation; historical per-milestone playtest requests do not override it.
+
+The latest concept extension adds small waterfalls/ramps and other movement variety while retaining wildlife, whirlpools, drone, cargo raft and pirates. `doc/seventhSteps.md` plans a single whirlpool next and a staged roadmap afterward; read it before implementing milestone 7. Planning does not authorize gameplay changes or the entire roadmap.
+
+Neri uses a west tributary north of Luma, with a 240-unit channel, a separating land strip and finite upstream cap. Shared geometry is in `river_layout.gd`; branch-region capsule collision consumes its disjoint water intervals. Main-channel geometry remains fixed. `river_routes.gd` measures connected path distances, including wrong-arm travel back through the junction. Luma supplies `neri_filters` for 100 support, Neri supplies existing `luma_food` for 60. Version-3 save structure is retained; preserve strict legacy/new-ID validation and atomic arrivals. Cargo artwork follows cargo type. Neri's receiving service effect is run-only. Dedicated map/native Neri scenes and safe Junction/Neri previews remain editable.
 
 Method reference: [How to Run a Gauntlet Loop](https://somethingbig.ai/gauntlet-loop).
 

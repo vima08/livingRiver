@@ -7,6 +7,9 @@ const Layout = preload("res://scripts/river_layout.gd")
 class PreviewCargo:
 	extends RefCounted
 
+	func has_cargo(_cargo: String) -> bool:
+		return true
+
 	func pending_for_stop(stop: String) -> Array:
 		return [stop] if stop in ["koya", "luma"] else []
 
@@ -23,6 +26,7 @@ var fuel_pickup := Vector2.ZERO
 var dock_pos := Vector2.ZERO
 var luma_pos := Vector2.ZERO
 var base_pos := Vector2.ZERO
+var neri_pos := Vector2.ZERO
 var manifest := PreviewCargo.new()
 
 func _init() -> void:
@@ -32,6 +36,7 @@ func _init() -> void:
 	dock_pos = route.dock_pos
 	luma_pos = route.luma_pos
 	base_pos = route.base_pos
+	neri_pos = route.neri_pos
 
 func river_center(y: float) -> float:
 	return Layout.river_center(y)

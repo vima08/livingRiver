@@ -163,3 +163,52 @@ The player tested milestone 5, reports that the game is playable and explicitly 
 - Add authored tributaries and side streams so the network offers meaningful alternate destinations and route choices. Keep consistent upstream/downstream geography and clear return connections; decide scope, route balance, persistence and performance acceptance in a separate plan before implementation.
 
 The current three-landing geography and map remain unchanged. The immediate control request is implemented separately: tap **W** to start continuous cruise at the selected gear; tap **S** to stop the engine and decelerate. Releasing W keeps cruise active. Space has no gameplay action. A/D stay screen-relative; gears and reverse retain their existing meaning. Pause cancels cruise and requires a new W press after resume. An unpowered boat can still drift with the river current.
+
+### Sixth-milestone direction — graphical map and one tributary
+
+The existing boat, docks, rocks, buoy, houses and foliage now have editable Godot scene sources, a gallery and an editor-visible river preview. Gameplay shares these assets while retaining batched dense scenery. This provides an authoring foundation for the next addition; it does not itself expand the river network.
+
+[sixthSteps.md](sixthSteps.md) proposes two review gates: first replace the text-heavy map with an editable graphical river and concise selected-job card; then add one real west-bank tributary between Luma and Koya, serving a fictional fourth community, **Neri Landing**. The proposed jobs are filters from Luma's cache to Neri (100 support) and food from Neri's cooperative back to Luma (60). These reuse existing cargo and create an upstream/downstream return pair. The name and balance are planning defaults.
+
+The side stream must be navigable in the actual game, with readable confluence geometry, consistent current and matching collision, rather than only appearing on the map. Preserve the old five jobs, saved recovery, cruise controls, English/Russian, audio and editable assets. New contracts retain free departure services and authoritative, atomic rewards/checkpoints. The user subsequently authorized implementation; current build/review status is recorded in the workbench.
+
+The sixth-milestone build now contains the graphical map and a real, fixed-view tributary ending at Neri (y=-21500). Its filters/food pair reuses existing cargo; scripted starter legs measure about 49/46 seconds, with full hull and ample fuel. Geometry, bilingual map, saved-arrival, integration and investigated steady-state performance reviews have scoped passes. The player accepted the milestone on November 18, 2026, answering “everything is ok” to the map/branch/docking/FPS/sound request. The original short-warmup Luma performance discrepancy remains unexplained/REWORK, with slow samples retained. Neri's receiving effect is visible during the run rather than a new persistent service simulation. Future manual playtests are at the user's discretion and may follow several implementation steps.
+
+The next proposed sequence is now navigation variety followed by wildlife and delivery tools, as described below and in [seventhSteps.md](seventhSteps.md). Persistent community improvements and short radio cues remain worthwhile, but no longer take precedence over making repeat journeys more varied.
+
+## Concept extension — varied movement and river encounters, November 18, 2026
+
+These are design proposals, not implemented features. Preserve the accepted boat handling: W starts cruise, S stops drive, A/D steer, numbered gears select speed and 9 selects reverse. Create variety through water, route choice and cargo decisions before adding more buttons. Existing short local trips remain useful; the original 8–12-minute showcase can eventually connect several distinct encounters rather than stretch every contract.
+
+### Small waterfalls and ramps
+
+Add low river steps with visible upper/lower pools, a readable lip, foam and a calm recovery area. Downstream, the player lines up a short controlled drop. Upstream, a locally maintained boat ramp provides an arcade crossing: approach along its marked lane at a suitable speed, then make a brief assisted hop into the upper pool. These are small fictional obstacles, not realistic navigation advice or enormous waterfall jumps.
+
+Keep the top-down camera and use a short visual lift/shadow to express height. The ramp has a continuous approach, takeoff and landing; never disguise a teleport as traversal. During the brief crossing, resolve height and collisions deliberately so the boat cannot collide with the lower lip, land inside a bank or unload while airborne. W/S cruise state, travel heading, current and cargo weight must behave consistently before and after landing. Use forward gears in either trip direction; reverse is not required for a normal crossing.
+
+Offer a navigable side channel around the step in both directions. The ramp is a quicker, more demanding option; the bypass is slower and suitable for heavy cargo or a starter engine. A missed approach can be stopped and retried from the pool without unavoidable damage or being trapped below the drop. Do not make engine purchases a hidden requirement for an existing contract. Approach markings should communicate the usable speed window without adding a timing minigame or jump button. Decide the actual speed/weight limits through a geometry prototype and complete runs, not arbitrary spectacle.
+
+### Other ways to vary movement
+
+| Idea | Player decision and movement change | Design boundary |
+|---|---|---|
+| Whirlpools and eddies | Steer around a rotating current, compensate for sideways drift, or deliberately use its outer flow | Visible influence, bounded forces, escapable with starter equipment; first new encounter |
+| Cross-currents and calm backwaters | Anticipate lateral drift, ferry across the flow, or pause in shelter to align a dock approach | Smooth boundaries; currents remain tied to geography, not mission direction |
+| Shallows and sandbars | Choose a winding deeper channel with heavy cargo or a shorter shallow passage with a light boat | Show depth before contact; no invisible grounding or permanent stranding |
+| Floating logs and vegetation | Read slow-moving gaps and choose when to pass; later use a winch/water jet to open a blockage | Deterministic authored patterns first; bounded object counts and a recoverable route |
+| River bends and narrow channels | Trade speed for alignment and braking distance | Larger sideways routes may need camera/controller work; do not squeeze them into the current fixed viewport |
+| Wildlife crossings | Slow down, stop cruise and leave a clear berth before continuing | Avoidance and waiting are valid; no reward for harming wildlife |
+| Cargo raft towing | Plan a wider turn and longer stopping distance, then launch or release cargo into a safe receiving channel | Separate delivery tool milestone; no rigid towing model imposed on the existing boat |
+
+Use a small authored encounter vocabulary with quiet water between challenges. Do not stack a whirlpool, ramp, animals and pirates at one dock. Both upstream and downstream trips need readable approaches and an attainable escape route. Keep hull/fuel/cargo consequences understandable and avoid surprise losses during menus, pause or loading.
+
+### Keep the original delivery adventure
+
+- **Wildlife:** introduce one species and a readable crossing/territory first. Hippos and crocodiles provide different spacing problems later. Communities can mark a safe passage; avoidance takes priority over deterrence.
+- **Drone:** a limited-battery scouting tool reveals a forthcoming hazard or channel from a safe launch position. Later, a separate small urgent-package delivery can trade battery for boat time. Clearly distinguish scouting from committed delivery and keep rewards/checkpoints authoritative.
+- **Cargo raft:** a heavy downstream aid shipment launched from a chosen point and received by a community. Start with one short, visible float and a recoverable failure; towing and remote off-screen simulation come later. The main boat and raft must not earn the same order twice.
+- **Pirates:** later, one clearly signaled blockade or pursuit with a viable escape channel. Protecting the shipment and reaching safety are the goals. Nonviolent evasion comes first; any defensive equipment/combat needs its own plan, readable rules and humanitarian framing.
+- **Visible aid outcomes:** retain the original motivation: working water services, clinic supplies and restored communications. Add a small persistent service state and radio acknowledgment once encounter work is stable, without turning communities into a resource-extraction economy.
+- **Other original ideas:** pollution cleanup, garbage clearing, medicine/vaccine cold storage and fuel pickups remain candidates after these systems prove useful. Procedural networks and a broad campaign are still deferred.
+
+The proposed order and the next bounded implementation plan are in [seventhSteps.md](seventhSteps.md). The user decides when to perform manual playtests, including after several steps; agent checks and fresh-context reviews continue independently.

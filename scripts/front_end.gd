@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const Text = preload("res://scripts/localization.gd")
 const Contracts = preload("res://scripts/river_contracts.gd")
+const DepartureMap = preload("res://scenes/map/departure_map.tscn")
 var game: Node
 var canvas: Control
 var content: VBoxContainer
@@ -34,7 +35,7 @@ func _refresh() -> void:
 	if screen == "map":
 		if inspected_landing.is_empty() or not _signature.begins_with("map:"):
 			inspected_landing = game.profile.current_landing
-		signature += ":%s:%s:%d:%s" % [inspected_landing, game.profile.current_landing, game.profile.credits, game.profile.equipped]
+		signature += ":%s:%d:%s" % [game.profile.current_landing, game.profile.credits, game.profile.equipped]
 	if signature == _signature:
 		return
 	_signature = signature
@@ -177,60 +178,7 @@ func _volume(kind: String) -> void:
 		value.text = "%d%%" % roundi(level * 100))
 
 func _build_map() -> void:
-	var panel := PanelContainer.new()
-	panel.position = Vector2(70, 36)
-	panel.size = Vector2(1140, 648)
-	canvas.add_child(panel)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("153f38")
-	style.set_corner_radius_all(16)
-	style.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
-	panel.add_child(row)
-	content = VBoxContainer.new()
-	content.custom_minimum_size.x = 300
-	content.add_theme_constant_override("separation", 12)
-	row.add_child(content)
-	var heading := _label("River map", 30)
-	heading.custom_minimum_size.x = 300
-	var flow := _label("NORTH ↑ / Water flows SOUTH ↓", 16)
-	flow.custom_minimum_size.x = 300
-	for id: String in ["koya", "luma", "base"]:
-		var node_button := _button(Text.t("● %s / You are here", [game.landing_name(id)]) if id == game.profile.current_landing else game.landing_name(id), func(): inspected_landing = id)
-		node_button.toggle_mode = true
-		node_button.button_pressed = id == inspected_landing
-		if id != "base":
-			var reach := _label("↓ 575 m / Village reach" if id == "koya" else "↓ 725 m / Island fork", 16)
-			reach.custom_minimum_size.x = 300
-	var note := _label("Inspect any landing. Depart only from your saved landing.", 16)
-	note.custom_minimum_size.x = 300
-	_button("River depot", game.open_depot)
-	_button("Settings", game.open_settings)
-	_button("Main menu", game.return_to_menu)
-	content = VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 9)
-	row.add_child(content)
-	_label(game.landing_name(inspected_landing), 28)
-	_label(Text.t("Last safe landing: %s / Support: %d", [game.landing_name(game.profile.current_landing), game.profile.credits]), 16)
-	_label("All landings: free fuel and repairs before departure; depot available.", 16)
-	_label("Available departures" if inspected_landing == game.profile.current_landing else "Remote landing / inspection only", 19)
-	for id: String in Contracts.available(inspected_landing):
-		var job: Dictionary = Contracts.job(id)
-		var distance: float = absf(float(Contracts.LANDING_Y[job.destination]) - float(Contracts.LANDING_Y[job.origin])) * game.METERS_PER_WORLD_UNIT
-		var direction := "Upstream / north" if Contracts.direction(id) < 0 else "Downstream / south"
-		_label(Text.t("%s → %s / %s / %.2f km", [job.title, game.landing_name(job.destination), direction, distance / 1000.0]), 17)
-		_label(Text.t("Source: %s / Support: %d", [job.source, Contracts.reward(id)]), 15)
-		var cargo: Array[String] = []
-		for order_id: String in job.orders:
-			cargo.append(Text.t(Contracts.ORDERS[order_id].cargo))
-		_label(Text.t("Cargo: %s", [", ".join(cargo)]) if not cargo.is_empty() else "Empty repositioning: no cargo, no reward. Hold E at Base to moor.", 15)
-		var departure := _button("Choose contract", func(): game.select_contract(id))
-		departure.disabled = inspected_landing != game.profile.current_landing
-	_label("Prototype supplies replenish between trips. Choosing a contract opens its briefing.", 15)
-	notice_label = _label("")
-	notice_label.add_theme_color_override("font_color", Color("ffd49b"))
-	if not _focus_controls.is_empty():
-		_focus_controls[0].call_deferred("grab_focus")
+	var departure_map := DepartureMap.instantiate()
+	canvas.add_child(departure_map)
+	departure_map.configure(game, inspected_landing)
+	departure_map.landing_inspected.connect(func(id: String): inspected_landing = id)

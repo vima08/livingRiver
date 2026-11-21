@@ -1,12 +1,12 @@
 # Living River
 
-A Godot 4.7.2 river-delivery prototype linking Base, Luma and Koya. Choose a locally supplied job, navigate upstream or downstream, deliver aid and depart next time from your last safe landing. The Base relief run takes about three minutes; village legs are shorter. Art and sound are original; no external game assets are required.
+A Godot 4.7.2 river-delivery prototype linking Base, Luma, Koya and Neri. Choose a locally supplied job on the graphical river map, navigate upstream or downstream, deliver aid and depart next time from your last safe landing. The Base relief run takes about three minutes; village legs are shorter. Art and sound are original; no external game assets are required.
 
 ## Edit the artwork
 
 Open [scenes/asset_gallery.tscn](scenes/asset_gallery.tscn) in Godot's **2D** workspace to browse the artwork, or press **F6** to view the gallery. Individual editable scenes are in [scenes/art/](scenes/art/): boat, rock, fuel buoy, house, landings, canopy and palm. Their polygons, lines, labels and sprites are ordinary scene children. The boat's Inspector exposes cargo and damage previews. Open an individual scene to edit its parts; gameplay instances use these scene files.
 
-Open [scenes/river_world.tscn](scenes/river_world.tscn) for the assembled river preview. Select its root and change **Preview Region** or **Preview Southbound** in the Inspector to inspect Base, the fork, refuel buoy, Luma and Koya. The main scene also includes this world visibly in the editor. These previews do not load saves, change settings or play audio. **F5** still launches the game.
+Open [scenes/river_world.tscn](scenes/river_world.tscn) for the assembled river preview. Select its root and change **Preview Region** or **Preview Southbound** in the Inspector to inspect Base, the whirlpool, island fork, refuel buoy, Luma, Koya, the tributary junction and Neri. The main scene also includes this world visibly in the editor. These previews do not load saves, change settings or play audio. The editable departure map is [scenes/map/departure_map.tscn](scenes/map/departure_map.tscn). Neri and the whirlpool have separate native scenes in [scenes/art/](scenes/art/). **F5** launches the game.
 
 Dense riverbank foliage and water remain batched for performance, with their artwork visible in the river preview. Shared foliage SVG sources are in `assets/visual/`. [doc/editingArt.md](doc/editingArt.md) describes scene ownership and the explicit one-time migration tool.
 
@@ -41,6 +41,12 @@ All landings offer free fuel/repair before departure: each leg starts at 100 hul
 
 The map stays north-up and current zones flow south toward Base. Northbound aid runs work against them; southbound trips use forward gears with the boat facing south. A/D remain screen-relative. Follow the water arrows: the left fork is wider with gentler southward flow; the right has stronger southward rapids and bank rocks. Both work with the starter engine. The old north-assisting shortcut has been retuned. Landing approaches are calm.
 
+Between Base and the island fork, pass through the gap between the rock and the whirlpool. The rotating current affects the boat only inside the visible swirl. The west rim flows upstream, so it pushes against a boat returning to Base.
+
+The map shows your saved boat separately from the inspected landing and highlighted job. Click a landing/job or use Tab/Shift-Tab and Enter. Detailed job information scrolls separately while the river stays visible. Choose contract opens the briefing; Cast off launches. Remote landings are inspection-only.
+
+North of Luma, a new junction leads left into Neri's tributary or right along the main river to Koya. This destination split is separate from the old island passages below Luma. Luma's cache offers filters to Neri for 100 support; Neri's cooperative supplies food back to Luma for 60. Starter legs measure about 49/46 seconds in scripted checks. Neri's water service changes after the committed delivery during that run; village services are not saved between runs. A wrong-channel hint explains S/9/W recovery or R to the last safe landing. Distance follows connected river paths, including returning through the junction when on the wrong arm.
+
 From Base, Light carries filters to Koya for **100 support**. Full relief also carries food to **Luma Landing** for **60 support**. Both aboard means 20% slower acceleration and 15% less braking deceleration; unloading food restores light handling. Skipping Luma and finishing at Koya gives a partial result. Koya's cooperative supplies food for Luma (60); Luma's cache supplies filters for Koya (100). Luma also offers an **empty return to Base**: no cargo or reward; hold E at Base to moor and save the arrival. Prototype supplies replenish between trips.
 
 Every matching committed delivery saves its landing with its support. For example, delivering food at Luma then failing near Koya recovers at Luma with the earned 60. Failed saves retain cargo and the old checkpoint for retry. Incidental docking without a matching delivery does not move the checkpoint. **Plan next trip** opens the map at your saved landing.
@@ -55,6 +61,8 @@ The starter **River Twin** and alternative **River Triple** are data Resources i
 
 ## Checks and evidence
 
+The whirlpool build follows [seventhSteps.md](doc/seventhSteps.md). Actual reviews and measurement limits are recorded in [workbench.md](doc/workbench.md).
+
 Use the console executable above as `$godotExe`:
 
 ```powershell
@@ -63,15 +71,23 @@ Use the console executable above as `$godotExe`:
 & $godotExe --headless --path . --script tests/profile_journey5.gd
 & $godotExe --headless --path . --script tests/save_adversarial5.gd
 & $godotExe --headless --path . --script tests/journey_checks5.gd
+& $godotExe --headless --path . --script tests/journey_checks6.gd
+& $godotExe --headless --path . --script tests/progression6.gd
+& $godotExe --headless --path . --script tests/persistence_critic6.gd
+& $godotExe --headless --path . --script tests/geometry6.gd
+& $godotExe --headless --path . --script tests/route_distance6.gd
 & $godotExe --headless --path . --script tests/settings_checks.gd
 & $godotExe --headless --path . --script tests/localization_checks.gd
 & $godotExe --headless --path . --script tests/audio_checks.gd
 & $godotExe --headless --path . --script tests/audio_loop_checks.gd
 & $godotExe --path . --script tests/map_graphical5.gd
 & $godotExe --path . --script tests/handling_graphical5.gd
+& $godotExe --path . --script tests/map_critic6.gd
 ```
 
 `journey_checks5.gd` measures eleven full fixed-step cases without resource/position edits after launch. Graphical critics exercise physical inputs and actual map/depot controls; later dock/fork examples are explicitly staged. Neither is a human playtest. Older milestone-1–4 harnesses below are historical evidence fixtures: some encode superseded Base-only launch, R-to-briefing and version-2 save assumptions. Use the fifth-milestone suites for current acceptance.
+
+`journey_checks6.gd` preserves those eleven cases and adds starter/upgraded Neri delivery/return cases. Map-review fixtures are staged GUI checks; complete normal-time Neri journeys are separate. Earlier map/handling fixtures encode the previous text-map layout and may need their original build; use the sixth-milestone map fixture for current GUI acceptance.
 
 Scene fixtures explicitly bypass the front end and isolate settings/progression unless `show_frontend` metadata is set. `presentation_adversarial4.gd` and `localization_adversarial4.gd` exercise the actual new screens graphically. Headless audio output is disabled to avoid engine Dummy-playback teardown leaks; headless buffer/control checks do not establish audible output. `audio_runtime4.gd` requires graphical real-time execution for 114 seconds and records actual mixer playback. Its Master-bus recording is before Master mute/fader, so physical mute and audible quality still require listening.
 

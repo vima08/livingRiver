@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/editor/asset_gallery.gd" id="1_gallery"]
 [ext_resource type="PackedScene" path="res://scenes/art/boat.tscn" id="2_boat"]
@@ -11,12 +11,15 @@
 [ext_resource type="PackedScene" path="res://scenes/art/canopy.tscn" id="9_canopy"]
 [ext_resource type="PackedScene" path="res://scenes/art/palm.tscn" id="10_palm"]
 
+[ext_resource type="PackedScene" path="res://scenes/art/neri_landing.tscn" id="11_neri"]
+[ext_resource type="PackedScene" path="res://scenes/art/whirlpool.tscn" id="12_whirlpool"]
+
 [node name="AssetGallery" type="Node2D"]
 script = ExtResource("1_gallery")
 
 [node name="Backdrop" type="Polygon2D" parent="."]
 color = Color(0.10, 0.24, 0.23, 1)
-polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 1460, 0, 1460)
+polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 2170, 0, 2170)
 
 [node name="Title" type="Label" parent="."]
 offset_left = 38.0
@@ -163,7 +166,36 @@ text = "Koya / delivery received"
 position = Vector2(680, 1260)
 
 [node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(640, 730)
-zoom = Vector2(0.48, 0.48)
+position = Vector2(640, 1085)
+zoom = Vector2(0.33, 0.33)
 enabled = true
 
+
+[node name="NeriLabel" type="Label" parent="."]
+offset_left = 190.0
+offset_top = 1470.0
+theme_override_font_sizes/font_size = 22
+text = "Neri / water service"
+
+[node name="Neri" parent="." instance=ExtResource("11_neri")]
+position = Vector2(360, 1640)
+
+[node name="NeriReceivedLabel" type="Label" parent="."]
+offset_left = 730.0
+offset_top = 1470.0
+theme_override_font_sizes/font_size = 22
+text = "Neri / filters received"
+
+[node name="NeriReceived" parent="." instance=ExtResource("11_neri")]
+position = Vector2(900, 1640)
+received = true
+
+[node name="WhirlpoolLabel" type="Label" parent="."]
+offset_left = 50.0
+offset_top = 1805.0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.94, 0.92, 0.82, 1)
+text = "Whirlpool"
+
+[node name="Whirlpool" parent="." instance=ExtResource("12_whirlpool")]
+position = Vector2(360, 1985)
