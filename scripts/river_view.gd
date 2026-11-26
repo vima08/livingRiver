@@ -5,8 +5,9 @@ extends Node2D
 const Preview = preload("res://scripts/editor/river_preview.gd")
 const RockScene = preload("res://scenes/art/rock.tscn")
 const Layout = preload("res://scripts/river_layout.gd")
+const WATERFALL = Layout.DEFAULT_WATERFALL
 
-@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool") var preview_region: int = 0:
+@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall") var preview_region: int = 0:
 	set(value):
 		preview_region = value
 		if Engine.is_editor_hint() and is_node_ready():
@@ -38,8 +39,13 @@ var island_left := PackedVector2Array()
 var island_right := PackedVector2Array()
 var water_strokes := PackedVector2Array()
 var water_glints := PackedVector2Array()
+var _waterfall_bypass_mesh: ArrayMesh
+var _waterfall_divider_mesh: ArrayMesh
+var _waterfall_shoreline := PackedVector2Array()
+var _waterfall_canopy := PackedVector2Array()
 
 @onready var whirlpool := $Whirlpool
+@onready var waterfall := $Waterfall
 
 func _ready() -> void:
 	if Engine.is_editor_hint() or not get_parent().has_method("river_center"):
@@ -51,8 +57,11 @@ func _ready() -> void:
 	for variant in range(CANOPY_VARIANTS):
 		canopy_textures.append(load("res://assets/visual/canopy_%02d.svg" % variant))
 	current_textures = [preload("res://assets/visual/current_gentle.svg"), preload("res://assets/visual/current_rapids.svg") ]
+	WATERFALL.changed.connect(_rebuild_waterfall_divider)
+	_rebuild_waterfall_divider()
 	if Engine.is_editor_hint() or game is Preview:
 		whirlpool.geometry_changed.connect(_update_preview)
+		WATERFALL.changed.connect(_update_preview)
 		_update_preview()
 
 func _process(_delta: float) -> void:
@@ -68,7 +77,9 @@ func _update_preview() -> void:
 		return
 	var whirlpool_center: Vector2 = whirlpool.world_center()
 	var approach_sign := -1.0 if preview_southbound else 1.0
-	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y, whirlpool_center.y + 180.0 * approach_sign]
+	var waterfall_view_y: float = WATERFALL.center.y + (WATERFALL.split_half_length - 210.0) * approach_sign
+	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y,
+		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y]
 	var y: float = positions[preview_region]
 	game.boat_pos = Vector2(game.river_center(y), y)
 	if preview_region == 1:
@@ -77,6 +88,8 @@ func _update_preview() -> void:
 		game.boat_pos = game.neri_pos
 	if preview_region == 7:
 		game.boat_pos.x = whirlpool_center.x - whirlpool.radius - 55.0
+	if preview_region == 8:
+		game.boat_pos.x = WATERFALL.shortcut_x(y)
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
 	game.travel_sign = 1.0 if preview_southbound else -1.0
 	_sync_scenes()
@@ -86,6 +99,9 @@ func _sync_scenes() -> void:
 	if not has_node("Boat"):
 		return
 	_sync_whirlpool()
+	waterfall.set_camera_y(game.camera_y)
+	if waterfall.visible:
+		waterfall.set_animation_time(game.elapsed)
 	if _rock_nodes.size() != game.rocks.size():
 		for node in _rock_nodes:
 			node.free()
@@ -97,8 +113,10 @@ func _sync_scenes() -> void:
 			_rock_nodes.append(node)
 	for i in range(_rock_nodes.size()):
 		_position_asset(_rock_nodes[i], game.rocks[i].pos, 110.0)
-	_position_asset($Boat, game.boat_pos, 100.0)
+	var lift: float = game.crossing_height()
+	_position_asset($Boat, game.boat_pos - Vector2(0.0, lift), 100.0)
 	$Boat.rotation = game.boat_angle()
+	$Boat.set_visual_lift(lift)
 	$Boat.set_boat_state(game.manifest.has_cargo("Water filters"), game.manifest.has_cargo("Food"), game.hull < 40)
 	_position_asset($FuelBuoy, game.fuel_pickup, 100.0)
 	$FuelBuoy.visible = $FuelBuoy.visible and not game.pickup_taken
@@ -118,6 +136,7 @@ func _sync_scenes() -> void:
 			_locale = code
 			for node in [$BaseLanding, $LumaLanding, $KoyaLanding, $NeriLanding]:
 				node.refresh_locale()
+			waterfall.refresh_locale()
 
 func _sync_whirlpool() -> void:
 	var center: Vector2 = whirlpool.world_center()
@@ -142,17 +161,23 @@ func _draw() -> void:
 	if game == null:
 		return
 	draw_rect(Rect2(0, 0, 1280, 720), WATER)
+	var waterfall_visible := _waterfall_visible()
+	if waterfall_visible:
+		draw_mesh(_waterfall_bypass_mesh, null, Transform2D(0.0, _screen(WATERFALL.center)))
 	_draw_water()
 	_draw_banks()
 	if _branch_visible():
 		_draw_tributary()
 	_draw_island()
+	if waterfall_visible:
+		_draw_waterfall_divider()
 	_draw_boat()
 
 func _draw_water() -> void:
 	# Submit disjoint strokes together instead of hundreds of small AA commands.
 	water_strokes.clear()
 	water_glints.clear()
+	var waterfall_visible := _waterfall_visible()
 	var first := int(floor(game.camera_y / 115.0))
 	for row in range(first - 1, first + 9):
 		var world_y := float(row) * 115.0
@@ -172,12 +197,87 @@ func _draw_water() -> void:
 			if column % 2 == 0:
 				water_glints.append(Vector2(x + 13, y + 9))
 				water_glints.append(Vector2(x + 16, y + 22))
+		if waterfall_visible and WATERFALL.active_at(world_y):
+			var bypass_x: float = WATERFALL.bypass_x(world_y, center + half)
+			for offset in [-42.0, 39.0]:
+				var mark := _screen(Vector2(bypass_x + offset, world_y + 24.0))
+				water_strokes.append(mark)
+				water_strokes.append(mark + Vector2(sin(game.elapsed + row) * 3.0, 42.0))
 	draw_multiline(water_strokes, Color(0.42, 0.74, 0.65, 0.15), 2.0, true)
 	draw_multiline(water_glints, Color(0.65, 0.85, 0.72, 0.22), 1.5, true)
 	_draw_current_marks()
 
 func _branch_visible() -> bool:
 	return game.camera_y < Layout.BRANCH_JOIN_Y and game.camera_y + 720.0 > Layout.BRANCH_END_Y
+
+func _waterfall_visible() -> bool:
+	var radius: float = WATERFALL.split_half_length + 100.0
+	return absf(game.camera_y + 360.0 - WATERFALL.center.y) < radius + 360.0
+
+func _rebuild_waterfall_divider() -> void:
+	var center: Vector2 = WATERFALL.center
+	var half_length: float = WATERFALL.split_half_length
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var east := PackedVector2Array()
+	var bypass_tints := PackedColorArray()
+	_waterfall_canopy.clear()
+	var tip_x: float = WATERFALL.divider_interval(center.y + half_length - 0.01).x - center.x
+	for i in range(71):
+		var offset := lerpf(-half_length, half_length, float(i) / 70.0)
+		var interval: Vector2 = WATERFALL.divider_interval(center.y + offset)
+		var is_tip := i == 0 or i == 70
+		if not is_tip:
+			left.append(Vector2(interval.x - center.x, offset))
+		right.append(Vector2(tip_x if is_tip else interval.y - center.x, offset))
+		east.append(Vector2(Layout.main_interval(center.y + offset).y - center.x, offset))
+		var fade := 1.0 - smoothstep(0.7, 1.0, absf(offset / half_length))
+		bypass_tints.append(Color(0.31, 0.57, 0.46, 0.52 * fade))
+	# A single vertex at each tip keeps the polygon simple.
+	var divider := PackedVector2Array([Vector2(tip_x, -half_length)])
+	divider.append_array(left)
+	var bypass := right.duplicate()
+	right.reverse()
+	divider.append_array(right.slice(0, right.size() - 1))
+	_waterfall_shoreline = divider.duplicate()
+	_waterfall_shoreline.append(divider[0])
+	east.reverse()
+	bypass.append_array(east)
+	var colors := bypass_tints.duplicate()
+	bypass_tints.reverse()
+	colors.append_array(bypass_tints)
+	_waterfall_bypass_mesh = _mesh_for_waterfall_polygon(bypass, colors)
+	_waterfall_divider_mesh = _mesh_for_waterfall_polygon(divider)
+	for fraction in [-0.48, -0.29, -0.09, 0.15, 0.37, 0.51]:
+		var offset: float = half_length * fraction
+		var interval: Vector2 = WATERFALL.divider_interval(center.y + offset)
+		_waterfall_canopy.append(Vector2((interval.x + interval.y) * 0.5, center.y + offset))
+	queue_redraw()
+
+func _mesh_for_waterfall_polygon(points: PackedVector2Array, colors := PackedColorArray()) -> ArrayMesh:
+	# Camera movement only translates this geometry. Triangulate when it is authored.
+	var mesh := ArrayMesh.new()
+	var triangles := Geometry2D.triangulate_polygon(points)
+	if triangles.is_empty():
+		return mesh
+	var surface := []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = points
+	surface[Mesh.ARRAY_INDEX] = triangles
+	if not colors.is_empty():
+		surface[Mesh.ARRAY_COLOR] = colors
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return mesh
+
+func _draw_waterfall_divider() -> void:
+	var offset := _screen(WATERFALL.center)
+	draw_mesh(_waterfall_divider_mesh, null, Transform2D(0.0, offset), Color("a7a16b"))
+	draw_set_transform(offset)
+	draw_polyline(_waterfall_shoreline, Color("d1c28b"), 3.0, true)
+	draw_set_transform(Vector2.ZERO)
+	for i in range(_waterfall_canopy.size()):
+		var point := _screen(_waterfall_canopy[i])
+		_draw_canopy(point, 22.0 + _noise(i) * 9.0, i + 80.0)
 
 func _draw_tributary() -> void:
 	var left := PackedVector2Array()
@@ -288,6 +388,7 @@ func _append_island_section(world_y: float) -> void:
 func _draw_banks() -> void:
 	# Camera bounds stay fixed throughout this draw; reuse the tributary cull.
 	var branch_visible := _branch_visible()
+	var waterfall_visible := _waterfall_visible()
 	for side in [-1.0, 1.0]:
 		var edge := PackedVector2Array()
 		var shallow := PackedVector2Array()
@@ -295,6 +396,8 @@ func _draw_banks() -> void:
 		for sy in range(-48, 801, 16):
 			var wy: float = float(sy) + game.camera_y
 			var x: float = game.river_center(wy) + side * game.river_half_width(wy)
+			if side > 0 and waterfall_visible:
+				x += WATERFALL.bank_extension(wy)
 			edge.append(Vector2(x, sy))
 			shallow.append(Vector2(x - side * 16.0, sy))
 			sand.append(Vector2(x + side * 12.0, sy))
@@ -316,6 +419,8 @@ func _draw_banks() -> void:
 		for row in range(start_row - 2, start_row + 14):
 			var wy := float(row) * 66.0
 			var edge_x: float = game.river_center(wy) + side * game.river_half_width(wy)
+			if side > 0 and waterfall_visible:
+				edge_x += WATERFALL.bank_extension(wy)
 			for layer in range(4):
 				var seed_value: float = float(row * 11 + layer * 31) + side * 9.0
 				var point := Vector2(edge_x + side * (39.0 + layer * 77.0 + _noise(seed_value) * 23.0), wy - game.camera_y + _noise(seed_value + 2) * 27.0)
@@ -356,6 +461,8 @@ func _draw_boat() -> void:
 		draw_circle(pos, 40.0, Color(1.0, 0.57, 0.29, flash * 0.27))
 		draw_arc(pos, ring_radius, 0, TAU, 40, Color(1.0, 0.66, 0.37, flash), 4.0, true)
 		draw_arc(pos, ring_radius + 8.0, 0, TAU, 40, Color(1.0, 0.91, 0.7, flash * 0.6), 1.5, true)
+	if game.crossing_active():
+		return
 	var speed: float = game.velocity.length()
 	if speed > 1.0:
 		var strength := clampf(speed / 140.0, 0.0, 1.0)

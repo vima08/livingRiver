@@ -14,8 +14,13 @@ extends Node2D
 		hull_damaged = value
 		_sync_parts()
 
+@onready var _shadow: Polygon2D = $Shadow
+
 func _ready() -> void:
 	_sync_parts()
+
+func set_visual_lift(height: float) -> void:
+	_shadow.position = Vector2(0.0, height).rotated(-rotation)
 
 func set_boat_state(filters: bool, food: bool, damaged: bool) -> void:
 	filters_loaded = filters

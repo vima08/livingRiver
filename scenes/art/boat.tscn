@@ -5,7 +5,7 @@
 [node name="Boat" type="Node2D" unique_id=184494418]
 script = ExtResource("1_1paan")
 
-[node name="Polygon1" type="Polygon2D" parent="." unique_id=1131171032]
+[node name="Shadow" type="Polygon2D" parent="." unique_id=1131171032]
 color = Color(0.03, 0.18, 0.18, 0.45)
 polygon = PackedVector2Array(5, -29, 18, -16, 23, 11, 20, 40, -10, 40, -13, 11, -8, -16)
 

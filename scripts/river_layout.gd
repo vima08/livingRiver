@@ -5,6 +5,7 @@ const BRANCH_JOIN_Y := -17500.0
 const BRANCH_SPLIT_Y := -19400.0
 const NERI_Y := -21500.0
 const BRANCH_END_Y := -22100.0
+const DEFAULT_WATERFALL = preload("res://resources/waterfall_layout.tres")
 
 # Shared geography for gameplay and the save-free editor preview.
 static func river_center(y: float) -> float:
@@ -43,11 +44,23 @@ static func branch_interval(y: float) -> Vector2:
 		return Vector2.ZERO
 	return Vector2(branch_center(y) - half, branch_center(y) + half)
 
+static func main_interval(y: float) -> Vector2:
+	var center := river_center(y)
+	var half := river_half_width(y)
+	var extension := 0.0
+	if DEFAULT_WATERFALL.active_at(y):
+		extension = DEFAULT_WATERFALL.bank_extension(y)
+	return Vector2(center - half, center + half + extension)
+
 # Sorted disjoint water intervals; neither the old island nor the new land
 # tongue is water. Both renderer and hull collision consume this cross section.
 static func water_intervals(y: float) -> Array[Vector2]:
-	var main := Vector2(river_center(y) - river_half_width(y), river_center(y) + river_half_width(y))
+	var main := main_interval(y)
 	var result: Array[Vector2] = [main]
+	if DEFAULT_WATERFALL.active_at(y):
+		var divider: Vector2 = DEFAULT_WATERFALL.divider_interval(y)
+		if divider != Vector2.ZERO:
+			return [Vector2(main.x, divider.x), Vector2(divider.y, main.y)]
 	var branch := branch_interval(y)
 	if branch != Vector2.ZERO:
 		if branch.y >= main.x:
@@ -135,6 +148,9 @@ static func build() -> Dictionary:
 		rocks.append({"pos": Vector2(river_center(y) + river_half_width(y) - 30, y), "radius": 28.0})
 	var luma := Vector2(river_center(-14500) - river_half_width(-14500) + 105, -14500)
 	rocks = rocks.filter(func(rock: Dictionary) -> bool: return absf(rock.pos.y - luma.y) > 450)
+	# Retain a quiet sightline and a full braking run on either side of the step.
+	rocks = rocks.filter(func(rock: Dictionary) -> bool:
+		return absf(rock.pos.y - DEFAULT_WATERFALL.center.y) > DEFAULT_WATERFALL.split_half_length + 340.0)
 	return {"rocks": rocks,
 		"neri_pos": Vector2(branch_interval(NERI_Y).y - 105.0, NERI_Y),
 		"fuel_pickup": Vector2(river_center(-12400), -12400),

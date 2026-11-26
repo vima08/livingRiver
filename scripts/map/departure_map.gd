@@ -126,7 +126,10 @@ func _select_job(id: String) -> void:
 	card.text = Text.t("%s → %s", [game.landing_name(job.origin), game.landing_name(job.destination)]) + "\n"
 	card.text += Text.t("Stops: %s", [" → ".join(stops)]) + "\n"
 	card.text += Text.t("Cargo: %s", [", ".join(cargo)]) if not cargo.is_empty() else Text.t("Empty repositioning: no cargo, no reward. Hold E at Base to moor.")
-	card.text += "\n" + Text.t("%s / %.2f km / %d support", [Text.t(direction), distance * game.METERS_PER_WORLD_UNIT / 1000.0, Contracts.reward(id)])
+	var route_summary := "%s / %.2f km / %d support"
+	if game.has_method("contract_uses_waterfall") and game.contract_uses_waterfall(id):
+		route_summary = "%s / %.2f km via bypass / %d support"
+	card.text += "\n" + Text.t(route_summary, [Text.t(direction), distance * game.METERS_PER_WORLD_UNIT / 1000.0, Contracts.reward(id)])
 	card.text += "\n" + Text.t("Source: %s", [Text.t(job.source)])
 	if id == "base_full":
 		card.text += "\n" + Text.t("Luma is optional: skipping food leaves a partial delivery at Koya.")

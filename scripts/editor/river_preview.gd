@@ -58,3 +58,9 @@ func completed_order(_id: String) -> bool:
 
 func boat_angle() -> float:
 	return PI if travel_sign > 0.0 else 0.0
+
+func crossing_active() -> bool:
+	return false
+
+func crossing_height() -> float:
+	return 0.0

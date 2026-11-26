@@ -6,7 +6,7 @@ A Godot 4.7.2 river-delivery prototype linking Base, Luma, Koya and Neri. Choose
 
 Open [scenes/asset_gallery.tscn](scenes/asset_gallery.tscn) in Godot's **2D** workspace to browse the artwork, or press **F6** to view the gallery. Individual editable scenes are in [scenes/art/](scenes/art/): boat, rock, fuel buoy, house, landings, canopy and palm. Their polygons, lines, labels and sprites are ordinary scene children. The boat's Inspector exposes cargo and damage previews. Open an individual scene to edit its parts; gameplay instances use these scene files.
 
-Open [scenes/river_world.tscn](scenes/river_world.tscn) for the assembled river preview. Select its root and change **Preview Region** or **Preview Southbound** in the Inspector to inspect Base, the whirlpool, island fork, refuel buoy, Luma, Koya, the tributary junction and Neri. The main scene also includes this world visibly in the editor. These previews do not load saves, change settings or play audio. The editable departure map is [scenes/map/departure_map.tscn](scenes/map/departure_map.tscn). Neri and the whirlpool have separate native scenes in [scenes/art/](scenes/art/). **F5** launches the game.
+Open the assembled river preview and select **Preview Region → Waterfall**. Toggle **Preview Southbound** to see the other approach. The preview also covers Base, the whirlpool, island fork, refuel buoy, Luma, Koya, the tributary junction and Neri. **F5** launches the game. [River preview](scenes/river_world.tscn) · [Editable map](scenes/map/departure_map.tscn) · [Art scenes](scenes/art/)
 
 Dense riverbank foliage and water remain batched for performance, with their artwork visible in the river preview. Shared foliage SVG sources are in `assets/visual/`. [doc/editingArt.md](doc/editingArt.md) describes scene ownership and the explicit one-time migration tool.
 
@@ -43,6 +43,8 @@ The map stays north-up and current zones flow south toward Base. Northbound aid 
 
 Between Base and the island fork, pass through the gap between the rock and the whirlpool. The rotating current affects the boat only inside the visible swirl. The west rim flows upstream, so it pushes against a boat returning to Base.
 
+Between the Neri tributary and Koya, follow the marked left lane at the posted speed for the upstream ramp or downstream drop. The shallow right lane bypasses the step in either direction. The map and briefing quote the bypass distance.
+
 The map shows your saved boat separately from the inspected landing and highlighted job. Click a landing/job or use Tab/Shift-Tab and Enter. Detailed job information scrolls separately while the river stays visible. Choose contract opens the briefing; Cast off launches. Remote landings are inspection-only.
 
 North of Luma, a new junction leads left into Neri's tributary or right along the main river to Koya. This destination split is separate from the old island passages below Luma. Luma's cache offers filters to Neri for 100 support; Neri's cooperative supplies food back to Luma for 60. Starter legs measure about 49/46 seconds in scripted checks. Neri's water service changes after the committed delivery during that run; village services are not saved between runs. A wrong-channel hint explains S/9/W recovery or R to the last safe landing. Distance follows connected river paths, including returning through the junction when on the wrong arm.
@@ -61,7 +63,7 @@ The starter **River Twin** and alternative **River Triple** are data Resources i
 
 ## Checks and evidence
 
-The whirlpool build follows [seventhSteps.md](doc/seventhSteps.md). Actual reviews and measurement limits are recorded in [workbench.md](doc/workbench.md).
+The current build includes the whirlpool and the waterfall. [Milestone 8 plan](doc/eighthSteps.md) · [Review evidence](doc/workbench.md)
 
 Use the console executable above as `$godotExe`:
 

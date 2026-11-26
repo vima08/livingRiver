@@ -19,6 +19,8 @@ const FrontEnd = preload("res://scripts/front_end.gd")
 const Audio = preload("res://scripts/river_audio.gd")
 const Contracts = preload("res://scripts/river_contracts.gd")
 const Whirlpool = preload("res://scripts/art/whirlpool_art.gd")
+const Crossing = preload("res://scripts/waterfall_crossing.gd")
+const Waterfall = Layout.DEFAULT_WATERFALL
 
 @onready var whirlpool: Whirlpool = $RiverWorld/Whirlpool
 
@@ -55,6 +57,7 @@ var depot_return_state := "ready"
 var depot_notice := ""
 var reset_profile_pending := false
 var pilot_branch := "safe"
+var pilot_waterfall_bypass := true
 var load_preset := "light"
 var manifest: RefCounted = Manifest.new()
 var luma_pos := Vector2.ZERO
@@ -75,6 +78,9 @@ var travel_sign := -1.0
 var base_pos := Vector2.ZERO
 var neri_pos := Vector2.ZERO
 var depot_return_screen := ""
+var waterfall_crossing := Crossing.new()
+var _waterfall_reject_time := 0.0
+var _waterfall_recovery_gear := 9
 
 func contract() -> Dictionary:
 	return Contracts.job(contract_id)
@@ -97,7 +103,29 @@ func contract_distance(id: String) -> float:
 func route_distance_remaining() -> float:
 	var order: Dictionary = manifest.next_order()
 	var target := str(order.get("stop", contract().destination))
-	return Routes.distance(boat_pos, landing_position(target), Routes.on_branch(boat_pos), target == "neri")
+	return Routes.remaining(boat_pos, landing_position(target), Routes.on_branch(boat_pos), target == "neri")
+
+func contract_uses_waterfall(id: String) -> bool:
+	var job := Contracts.job(id)
+	return job.get("origin") == "koya" or job.get("destination") == "koya"
+
+func crossing_height() -> float:
+	return waterfall_crossing.height()
+
+func crossing_active() -> bool:
+	return waterfall_crossing.active
+
+func waterfall_notice() -> String:
+	if _waterfall_reject_time > 0.0:
+		return Text.t("RIVER STEP / Move away with %d + W, then retry or take the bypass.", [_waterfall_recovery_gear])
+	var to_gate := (Waterfall.entry_y(travel_sign) - boat_pos.y) * travel_sign
+	if to_gate < -25.0 or to_gate > Waterfall.route_half_length() + 90.0:
+		return ""
+	var scale := METERS_PER_WORLD_UNIT * 3.6
+	var limit := Waterfall.max_entry_speed * scale
+	if travel_sign < 0.0:
+		return Text.t("RAMP LEFT / %.1f–%.1f km/h. Bypass right.", [Waterfall.min_upstream_speed * scale, limit])
+	return Text.t("DROP LEFT / %.1f–%.1f km/h. Bypass right.", [Waterfall.min_downstream_speed * scale, limit])
 
 func boat_angle() -> float:
 	return (PI if travel_sign > 0 else 0.0) - travel_sign * clampf(velocity.x / 750.0, -0.22, 0.22)
@@ -237,7 +265,7 @@ func next_stop_position() -> Vector2:
 	return landing_position(str(order.stop) if not order.is_empty() else str(contract().destination))
 
 func complete_order(stop: String) -> bool:
-	if not ui_screen.is_empty() or state != "running" or nearby_stop() != stop or velocity.length() >= DOCK_SPEED:
+	if not ui_screen.is_empty() or state != "running" or crossing_active() or nearby_stop() != stop or velocity.length() >= DOCK_SPEED:
 		return false
 	var order: Dictionary = manifest.pending_for_stop(stop)
 	var empty_arrival: bool = manifest.orders.is_empty() and stop == contract().destination
@@ -460,6 +488,8 @@ func reset_run() -> void:
 	unload_stop = ""
 	engine_throttle = 0
 	cruise_active = false
+	waterfall_crossing.reset()
+	_waterfall_reject_time = 0.0
 	_notice_templates.clear()
 	apply_equipped_engine()
 
@@ -542,9 +572,11 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 	elapsed += delta
 	impact_cooldown = maxf(0, impact_cooldown - delta)
 	impact_flash = maxf(0, impact_flash - delta * 2.5)
+	_waterfall_reject_time = maxf(0.0, _waterfall_reject_time - delta)
 	var throttle := maxf(0, -steering.y)
 	var direction := travel_sign * (-1.0 if selected_gear == 9 else 1.0)
 	var north_speed: float = direction * throttle * engine.speed_for(selected_gear)
+	north_speed *= Waterfall.bypass_drive_factor(boat_pos)
 	var target := Vector2(steering.x * 205, north_speed)
 	var slowing := braking or steering.y > 0
 	if slowing:
@@ -558,8 +590,27 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 	var heavy: bool = manifest.full_load()
 	acceleration *= 0.8 if heavy else 1.0
 	var deceleration := 390.0 * (0.85 if heavy else 1.0)
-	velocity = velocity.move_toward(target, (deceleration if slowing else acceleration) * delta)
-	boat_pos += velocity * delta
+	var powered_forward := not slowing and throttle > 0.0 and selected_gear != 9
+	if crossing_active():
+		waterfall_crossing.advance(delta, powered_forward)
+		boat_pos = waterfall_crossing.position
+		velocity = waterfall_crossing.velocity
+	else:
+		velocity = velocity.move_toward(target, (deceleration if slowing else acceleration) * delta)
+		var next := boat_pos + velocity * delta
+		var entry := waterfall_crossing.approach(boat_pos, next, velocity, travel_sign, powered_forward)
+		if entry == Crossing.Entry.NONE:
+			boat_pos = next
+		else:
+			if entry == Crossing.Entry.REJECTED:
+				_waterfall_recovery_gear = 1 if velocity.y * travel_sign < 0.0 else 9
+			boat_pos = waterfall_crossing.position
+			velocity = waterfall_crossing.velocity
+			_waterfall_reject_time = 3.0 if entry == Crossing.Entry.REJECTED else 0.0
+			if entry == Crossing.Entry.REJECTED:
+				cruise_active = false
+				engine_throttle = 0.0
+				drive_target = Vector2.ZERO
 	var bounded_y := clampf(boat_pos.y, -ROUTE_LENGTH - 150, 90)
 	if bounded_y != boat_pos.y:
 		boat_pos.y = bounded_y
@@ -603,11 +654,11 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 func can_deliver() -> bool:
 	var stop := nearby_stop()
 	var matching: bool = not manifest.pending_for_stop(stop).is_empty() or (manifest.orders.is_empty() and stop == contract().destination)
-	return state == "running" and matching and velocity.length() < DOCK_SPEED
+	return state == "running" and not crossing_active() and matching and velocity.length() < DOCK_SPEED
 
 func resolve_collisions() -> void:
 	var axis := Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
-	if boat_pos.y < Layout.BRANCH_JOIN_Y + 60.0 and boat_pos.y > Layout.BRANCH_END_Y - 80.0:
+	if Waterfall.active_at(boat_pos.y) or (boat_pos.y < Layout.BRANCH_JOIN_Y + 60.0 and boat_pos.y > Layout.BRANCH_END_Y - 80.0):
 		for endpoint: Vector2 in [axis, Vector2.ZERO, -axis]:
 			var sample := boat_pos + endpoint
 			var resolved: Vector2 = Layout.resolve_bank(sample, BOAT_RADIUS)
@@ -664,6 +715,7 @@ func finish_failure(reason: String) -> void:
 	velocity = Vector2.ZERO
 	engine_throttle = 0
 	cruise_active = false
+	waterfall_crossing.reset()
 	unload_progress = 0
 	play_tone(160, 0.4)
 
@@ -696,6 +748,9 @@ func pilot_controls() -> Array:
 		target_x = river_center(boat_pos.y + travel_sign * 160) + (185.0 if pilot_branch == "rapids" else -155.0)
 	if not pickup_taken and absf(boat_pos.y - fuel_pickup.y) < 450:
 		target_x = fuel_pickup.x
+	if Waterfall.pilot_active_at(boat_pos.y):
+		var lookahead_y := boat_pos.y + travel_sign * Waterfall.PILOT_LOOKAHEAD
+		target_x = Waterfall.pilot_x(boat_pos.y, travel_sign, pilot_waterfall_bypass, river_center(lookahead_y) + river_half_width(lookahead_y))
 	var destination := next_stop_position()
 	if pilot_skip_luma and contract_id == "base_full":
 		destination = dock_pos

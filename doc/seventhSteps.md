@@ -43,7 +43,7 @@ This sequence is a roadmap, not authorization to build all features. Write a foc
 
 | Milestone | Bounded addition | What it should prove |
 |---|---|---|
-| **8 — small waterfall and ramp** | One low river step, marked upstream ramp, downstream drop and a two-way safe bypass; prototype on an isolated reach before placing it on a contract | A short visual height transition feels continuous; starter/heavy-load approaches, missed attempts and landings are recoverable, with no hidden upgrade gate or new jump button |
+| **8 — small waterfall and ramp** | One low river step, marked upstream ramp, downstream drop and a two-way safe bypass. [Milestone plan](eighthSteps.md) | A short visual height transition feels continuous. Starter and heavy-load approaches, missed attempts and landings are recoverable using the existing controls. |
 | **9 — living river** | One wildlife encounter, initially a hippo crossing with a signaled waiting/avoidance lane | Stopping cruise and giving space create a different decision from accelerating through water hazards; no harm incentive, unavoidable collision or indefinite blockage |
 | **10 — drone scouting** | One bounded scouting flight from a safe launch area, limited battery and a useful hazard/channel reveal | The drone informs a real route decision without abandoning a drifting boat or granting delivery rewards; pause/input and return behavior are explicit |
 | **11 — cargo raft** | One authored downstream launch/receiving pair using existing aid cargo, visible float and bounded simulation | Choosing the release point matters; success is committed once, failure/retry is understandable, and the player is never stranded without a valid next departure |

@@ -177,6 +177,7 @@ class HudCanvas extends Control:
 		var next_name: String = str(next.get("recipient", game.landing_name(game.contract().destination)))
 		var message := Text.t("%s / Next: %s", ["Upstream / north" if game.travel_sign < 0 else "Downstream / south", next_name])
 		var stop: String = game.nearby_stop()
+		var step_notice: String = game.waterfall_notice()
 		var threshold: float = game.DOCK_SPEED * game.METERS_PER_WORLD_UNIT * 3.6
 		if not stop.is_empty():
 			if game.manifest.pending_for_stop(stop).is_empty() and not (game.manifest.orders.is_empty() and stop == game.contract().destination):
@@ -193,6 +194,8 @@ class HudCanvas extends Control:
 			message = "REFUEL BUOY / Touch the orange buoy for fuel."
 		elif game.boat_pos.distance_to(game.next_stop_position()) < 650:
 			message = Text.t("%s / Enter the circle. Tap S to stop.", [next_name])
+		elif not step_notice.is_empty():
+			message = step_notice
 		elif game.fuel < 22:
 			message = "LOW FUEL / Watch for the refuel buoy."
 		elif not game.whirlpool_notice().is_empty():
@@ -201,7 +204,7 @@ class HudCanvas extends Control:
 			message = "FORK / LEFT: wide, forgiving | RIGHT: stronger southward rapids"
 		elif game.island_half_width(game.boat_pos.y) > 0:
 			message = "RAPIDS / Strong southward flow. Keep clear of rocks." if game.boat_pos.x > game.island_center(game.boat_pos.y) else "WIDE CHANNEL / Gentle southward flow. More room."
-		if stop.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
+		if stop.is_empty() and step_notice.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
 			message = "STOP PASSED / Brake, select 9 below 8 km/h and return to the landing."
 		if stop.is_empty() and not game.junction_notice().is_empty():
 			message = game.junction_notice()
@@ -220,7 +223,8 @@ class HudCanvas extends Control:
 		text(Vector2(280, 183), Text.t("%s → %s", [game.landing_name(job.origin), game.landing_name(job.destination)]), 24, mint)
 		text(Vector2(280, 221), job.title, 28)
 		text(Vector2(280, 250), Text.t("Source: %s / Support: %d", [job.source, Contracts.reward(game.contract_id)]), 17)
-		text(Vector2(280, 279), Text.t("%s / %.2f km", ["Upstream / north" if game.travel_sign < 0 else "Downstream / south", game.route_distance_total() * game.METERS_PER_WORLD_UNIT / 1000.0]), 17, mint)
+		var route_summary := "%s / %.2f km via bypass" if game.contract_uses_waterfall(game.contract_id) else "%s / %.2f km"
+		text(Vector2(280, 279), Text.t(route_summary, ["Upstream / north" if game.travel_sign < 0 else "Downstream / south", game.route_distance_total() * game.METERS_PER_WORLD_UNIT / 1000.0]), 17, mint)
 		var y := 311
 		for order: Dictionary in game.manifest.orders:
 			text(Vector2(280, y), Text.t("%s / %s / +%d support", [order.recipient, order.cargo, order.reward]), 17)
