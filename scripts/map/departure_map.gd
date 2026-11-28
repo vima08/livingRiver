@@ -14,6 +14,7 @@ var landing_buttons: Dictionary = {}
 @onready var jobs: VBoxContainer = $Margin/Layout/Body/Details/Scroll/Content/Jobs
 @onready var details: VBoxContainer = $Margin/Layout/Body/Details/Scroll/Content
 @onready var heading: Label = $Margin/Layout/Body/Details/Scroll/Content/Heading
+@onready var service: Label = $Margin/Layout/Body/Details/Scroll/Content/Service
 @onready var card: Label = $Margin/Layout/Body/Details/Scroll/Content/Card
 @onready var choose: Button = $Margin/Layout/Body/Details/Scroll/Content/Choose
 @onready var notice: Label = $Margin/Layout/Notice
@@ -41,6 +42,9 @@ func configure(owner_game: Node, initial_landing: String) -> void:
 		button.pressed.connect(_inspect.bind(id))
 	drawing.get_node("Tributary").visible = Contracts.LANDINGS.has("neri")
 	drawing.get_node("BranchFlow").visible = Contracts.LANDINGS.has("neri")
+	drawing.get_node("NeriService").visible = Contracts.LANDINGS.has("neri")
+	drawing.get_node("NeriService/Waiting").visible = not game.neri_station_active()
+	drawing.get_node("NeriService/Working").visible = game.neri_station_active()
 	$Margin/Layout/Footer/Depot.pressed.connect(game.open_depot)
 	$Margin/Layout/Footer/Settings.pressed.connect(game.open_settings)
 	$Margin/Layout/Footer/Menu.pressed.connect(game.return_to_menu)
@@ -69,6 +73,8 @@ func _inspect(id: String) -> void:
 		jobs.remove_child(old)
 		old.queue_free()
 	heading.text = Text.t(game.landing_name(id))
+	service.visible = id == "neri"
+	service.text = Text.t("Water station running" if game.neri_station_active() else "Water station awaiting filters")
 	$Margin/Layout/Body/Details/Scroll/Content/Availability.text = Text.t("Available departures" if id == game.profile.current_landing else "Remote landing / inspection only")
 	var available := Contracts.available(id)
 	if selected_job not in available:
@@ -124,7 +130,10 @@ func _select_job(id: String) -> void:
 	var distance: float = game.call("contract_distance", id) if game.has_method("contract_distance") else absf(float(Contracts.LANDING_Y[job.destination]) - float(Contracts.LANDING_Y[job.origin]))
 	var direction := "Upstream / north" if Contracts.direction(id) < 0 else "Downstream / south"
 	card.text = Text.t("%s → %s", [game.landing_name(job.origin), game.landing_name(job.destination)]) + "\n"
-	card.text += Text.t("Stops: %s", [" → ".join(stops)]) + "\n"
+	if id != "luma_neri":
+		card.text += Text.t("Stops: %s", [" → ".join(stops)]) + "\n"
+	if id == "luma_neri" and game.neri_station_active():
+		cargo.assign([Text.t("Replacement water filters")])
 	card.text += Text.t("Cargo: %s", [", ".join(cargo)]) if not cargo.is_empty() else Text.t("Empty repositioning: no cargo, no reward. Hold E at Base to moor.")
 	var route_summary := "%s / %.2f km / %d support"
 	if game.has_method("contract_uses_waterfall") and game.contract_uses_waterfall(id):

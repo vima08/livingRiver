@@ -222,6 +222,22 @@ theme = SubResource("Theme")
 toggle_mode = true
 text = "Neri Landing"
 
+[node name="NeriService" type="Node2D" parent="Margin/Layout/Body/Map/Graph/Drawing"]
+position = Vector2(217, 31)
+
+[node name="Badge" type="Polygon2D" parent="Margin/Layout/Body/Map/Graph/Drawing/NeriService"]
+polygon = PackedVector2Array(-13, -8, -8, -13, 8, -13, 13, -8, 13, 8, 8, 13, -8, 13, -13, 8)
+color = Color(0.08, 0.22, 0.19, 1)
+
+[node name="Waiting" type="Polygon2D" parent="Margin/Layout/Body/Map/Graph/Drawing/NeriService"]
+polygon = PackedVector2Array(-8, -5, 8, -5, 8, -2, 4, -2, 4, 6, -4, 6, -4, -2, -8, -2)
+color = Color(0.94, 0.7, 0.43, 1)
+
+[node name="Working" type="Polygon2D" parent="Margin/Layout/Body/Map/Graph/Drawing/NeriService"]
+visible = false
+polygon = PackedVector2Array(0, -9, 6, -1, 7, 3, 5, 7, 0, 9, -5, 7, -7, 3, -6, -1)
+color = Color(0.57, 0.89, 0.82, 1)
+
 [node name="Island" type="Label" parent="Margin/Layout/Body/Map/Graph/Drawing"]
 offset_left = 16.0
 offset_top = 272.0
@@ -258,6 +274,13 @@ text = "Base"
 [node name="Availability" type="Label" parent="Margin/Layout/Body/Details/Scroll/Content"]
 layout_mode = 2
 text = "Available departures"
+autowrap_mode = 3
+
+[node name="Service" type="Label" parent="Margin/Layout/Body/Details/Scroll/Content"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.57, 0.89, 0.82, 1)
+text = "Water station awaiting filters"
 autowrap_mode = 3
 
 [node name="Jobs" type="VBoxContainer" parent="Margin/Layout/Body/Details/Scroll/Content"]

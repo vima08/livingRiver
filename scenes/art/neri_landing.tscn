@@ -40,53 +40,96 @@ default_color = Color(0.3, 0.38, 0.28, 1)
 
 [node name="WaterTank" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(134, 15, 174, 15, 180, 25, 180, 48, 128, 48, 128, 25)
-color = Color(0.26, 0.49, 0.49, 1)
+color = Color(0.16, 0.32, 0.33, 1)
+
+[node name="StateSign" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(122, 119, 188, 119, 188, 154, 122, 154)
+color = Color(0.17, 0.28, 0.25, 1)
 
 [node name="Waiting" type="Node2D" parent="."]
 
 [node name="RequestFlag" type="Polygon2D" parent="Waiting"]
-polygon = PackedVector2Array(137, 17, 172, 17, 172, 39, 137, 39)
-color = Color(0.83, 0.64, 0.34, 1)
+polygon = PackedVector2Array(134, 21, 173, 21, 173, 43, 154, 36, 134, 43)
+color = Color(0.92, 0.69, 0.34, 1)
+
+[node name="EmptyFilterRack" type="Line2D" parent="Waiting"]
+points = PackedVector2Array(138, 79, 138, 53, 171, 53, 171, 79, 138, 79, 138, 66, 171, 66)
+width = 3.0
+default_color = Color(0.41, 0.37, 0.25, 1)
 
 [node name="Request" type="Label" parent="Waiting"]
-offset_left = 111.0
-offset_top = 115.0
-offset_right = 194.0
-offset_bottom = 153.0
+offset_left = 122.0
+offset_top = 119.0
+offset_right = 188.0
+offset_bottom = 154.0
+theme_override_colors/font_color = Color(1, 0.91, 0.66, 1)
+theme_override_constants/line_spacing = 0
 theme_override_font_sizes/font_size = 11
 text = "FILTERS REQUESTED"
+horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 2
 metadata/localization_key = "FILTERS REQUESTED"
 
 [node name="Received" type="Node2D" parent="."]
 visible = false
 
-[node name="FilterCrates" type="Polygon2D" parent="Received"]
-polygon = PackedVector2Array(112, -20, 130, -20, 130, 0, 112, 0)
-color = Color(0.42, 0.53, 0.36, 1)
+[node name="TankFill" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(132, 29, 176, 29, 176, 44, 132, 44)
+color = Color(0.39, 0.69, 0.7, 1)
+
+[node name="FilterManifold" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(135, 48, 172, 48, 172, 58, 170, 58, 170, 76, 167, 80, 159, 80, 156, 76, 156, 59, 151, 59, 151, 76, 148, 80, 140, 80, 137, 76, 137, 58, 135, 58)
+color = Color(0.12, 0.26, 0.3, 1)
+
+[node name="FilterCartridges" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(138, 53, 169, 53, 169, 56, 168, 56, 168, 75, 165, 77, 161, 77, 158, 75, 158, 56, 149, 56, 149, 75, 146, 77, 142, 77, 139, 75, 139, 56, 138, 56)
+color = Color(0.64, 0.83, 0.82, 1)
+
+[node name="FillBasin" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(145, 92, 174, 92, 179, 98, 176, 114, 143, 114, 140, 98)
+color = Color(0.21, 0.38, 0.39, 1)
+
+[node name="BasinWater" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(146, 96, 173, 96, 175, 100, 172, 110, 147, 110, 144, 100)
+color = Color(0.37, 0.73, 0.73, 1)
+
+[node name="OutletPipe" type="Line2D" parent="Received"]
+points = PackedVector2Array(170, 55, 182, 55, 182, 87, 166, 87, 166, 92)
+width = 5.0
+default_color = Color(0.16, 0.33, 0.34, 1)
 
 [node name="RunningWater" type="Line2D" parent="Received"]
-points = PackedVector2Array(177, 43, 184, 43, 184, 67, 180, 74)
-width = 3.0
-default_color = Color(0.67, 0.88, 0.82, 1)
+points = PackedVector2Array(166, 91, 166, 97, 163, 103, 158, 105)
+width = 4.0
+default_color = Color(0.67, 0.93, 0.89, 1)
+
+[node name="FlowGlint" type="Polygon2D" parent="Received"]
+polygon = PackedVector2Array(164.5, 91, 167.5, 91, 167.5, 94, 164.5, 95)
+color = Color(0.95, 1, 0.94, 1)
 
 [node name="ReceivedLabel" type="Label" parent="Received"]
-offset_left = 111.0
-offset_top = 115.0
-offset_right = 194.0
-offset_bottom = 153.0
-theme_override_font_sizes/font_size = 11
-text = "FILTERS RECEIVED"
+offset_left = 122.0
+offset_top = 119.0
+offset_right = 188.0
+offset_bottom = 154.0
+theme_override_colors/font_color = Color(0.79, 0.98, 0.9, 1)
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 12
+text = "WATER RUNNING"
+horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 2
-metadata/localization_key = "FILTERS RECEIVED"
+metadata/localization_key = "WATER RUNNING"
 
 [node name="LandingName" type="Label" parent="."]
-offset_left = 110.0
+offset_left = 121.0
 offset_top = -158.0
-offset_right = 195.0
+offset_right = 189.0
 offset_bottom = -111.0
 theme_override_colors/font_color = Color(0.08, 0.23, 0.21, 1)
 theme_override_font_sizes/font_size = 15
 text = "Neri Landing"
+horizontal_alignment = 1
 autowrap_mode = 2
 metadata/localization_key = "Neri Landing"

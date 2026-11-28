@@ -85,8 +85,11 @@ func _initialize() -> void:
 	var profile = at_luma()
 	check(Contracts.JOBS.size() == 7 and Contracts.reward("luma_neri") == 100 and Contracts.reward("neri_luma") == 60 and Contracts.direction("luma_neri") == -1.0 and Contracts.direction("neri_luma") == 1.0, "New authoritative jobs have intended rewards and headings")
 	var old_progress: Dictionary = profile._data()
-	write(old_progress)
-	check(fresh()._data() == old_progress, "Existing valid v3 receipt/checkpoint preserved without schema changes")
+	var v3_progress := old_progress.duplicate()
+	v3_progress.version = 3
+	v3_progress.erase("neri_water_station_active")
+	write(v3_progress)
+	check(fresh()._data() == old_progress, "Migration preserves the valid v3 receipt and checkpoint")
 	check(profile.begin_mission("neri_luma") == 0, "Remote departure cannot allocate a mission")
 	var manifest := Manifest.new()
 	check(manifest.configure_contract("luma_neri") and manifest.valid_data() and manifest.has_cargo("Water filters") and not manifest.has_cargo("Food") and not manifest.full_load(), "Neri filters use cargo type and light handling")

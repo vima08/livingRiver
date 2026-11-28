@@ -242,7 +242,7 @@ func run() -> void:
 	game.play_from_menu()
 	check(game.ui_screen == "map" and game.boat_pos == game.luma_pos and game.mission_id == 0 \
 		and reloaded.credits == 220 and reloaded.receipt_orders == ["luma_food"] \
-		and reloaded._data().get("version") == 3, "Reloaded v3 profile opens the last delivered landing with exact rewards")
+		and reloaded._data().get("version") == Profile.PROFILE_VERSION, "Reloaded profile opens the last delivered landing with exact rewards")
 	game.free()
 	print("RECOVERY8 CHECKS %d FAILURES %d" % [checks, failures])
 	quit(1 if failures else 0)

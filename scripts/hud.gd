@@ -85,6 +85,8 @@ class HudCanvas extends Control:
 		launch_button.visible = game.state == "ready" and not ui_open
 		map_button.visible = game.state in ["ready", "success", "partial", "failure"] and not ui_open
 		map_button.position = Vector2(390, 579) if game.state == "ready" else Vector2(840, 540)
+		if neri_delivery_result():
+			map_button.position.y = 616
 		map_button.size.x = 500 if game.state == "ready" else 350
 		map_button.text = Text.t("Back / Landing map" if game.state == "ready" else "Plan next trip")
 		load_buttons[0].text = Text.t("Selected: light run" if game.load_preset == "light" else "Choose light run")
@@ -178,6 +180,7 @@ class HudCanvas extends Control:
 			draw_navigation()
 		else:
 			draw_result()
+			draw_set_transform(Vector2.ZERO)
 		if game.gear_notice_time > 0:
 			var message: String = game.localized_notice("gear_notice")
 			var long_notice := font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 688
@@ -327,7 +330,12 @@ class HudCanvas extends Control:
 		paragraph(Vector2(280, 466), "Free departure services: 100 hull and fuel. A/D steer screen-left/right. Tap W to cruise in the selected gear; tap S to stop.", 710, 15, mint)
 		paragraph(Vector2(280, 511), Text.t("Dock below %.1f km/h and hold E. R abandons to the last safe landing map.", [game.DOCK_SPEED * game.METERS_PER_WORLD_UNIT * 3.6]), 710, 14)
 
+	func neri_delivery_result() -> bool:
+		return game.state == "success" and game.contract_id == "luma_neri"
+
 	func draw_result() -> void:
+		if neri_delivery_result():
+			draw_set_transform(Vector2(448, 0))
 		box(Rect2(100, 220, 700, 390), Color(0.025, 0.10, 0.09, 0.97), 18, Color("6b9a7b"))
 		if game.state == "paused":
 			text(Vector2(130, 259), "RIVER LOG / PAUSED", 13, mint)
@@ -353,8 +361,12 @@ class HudCanvas extends Control:
 			text(Vector2(130, y), "Koya's crew can run the filtered-water pump and clinic radio.", 16)
 			y += 27
 		if game.completed_order("neri_filters"):
-			text(Vector2(130, y), "Neri's crew installed the delivered water filters.", 16)
-			y += 27
+			if game.neri_installation_acknowledged:
+				box(Rect2(126, y - 9, 642, 78), Color("183d35"), 8)
+				text(Vector2(142, y + 16), "RADIO / NERI CREW", 12, mint)
+				paragraph(Vector2(142, y + 44), "Our water station is running.", 605, 20)
+			else:
+				text(Vector2(130, y), "Neri's crew stocked the replacement filters.", 16)
 		text(Vector2(130, 521), Text.t("Saved this run: %d support / Balance: %d", [game.run_support, game.profile.credits]), 18, mint)
 		text(Vector2(130, 553), "R: plan next trip / B: depot", 19, orange)
 		text(Vector2(130, 580), Text.t("Last safe landing: %s / Committed support and engines retained.", [game.landing_name(game.profile.current_landing)]), 15)

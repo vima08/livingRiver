@@ -289,5 +289,12 @@
   "%s Raft / %d m": "%s Плот / %d м",
   "RAFT LAUNCH / Line up with the left arrows. G to release.": "СПУСК ПЛОТА / Встаньте по левым стрелкам. G — спуск.",
   "RAFT LAUNCH AHEAD / Stop inside the marked pocket.": "ВПЕРЕДИ СПУСК ПЛОТА / Остановитесь в отмеченной зоне.",
-  "FOOD RECOVERED / Deliver at Luma or return to the launch.": "ГРУЗ НА БОРТУ / Доставьте его в Луму или вернитесь к месту спуска."
+  "FOOD RECOVERED / Deliver at Luma or return to the launch.": "ГРУЗ НА БОРТУ / Доставьте его в Луму или вернитесь к месту спуска.",
+  "Water station awaiting filters": "Станции очистки воды нужны фильтры",
+  "Water station running": "Станция очистки воды работает",
+  "WATER RUNNING": "ВОДА ИДЁТ",
+  "Replacement water filters": "Сменные фильтры для воды",
+  "RADIO / NERI CREW": "РАДИО / КОМАНДА НЕРИ",
+  "Our water station is running.": "Наша станция очистки воды заработала.",
+  "Neri's crew stocked the replacement filters.": "Команда Нери пополнила запас сменных фильтров."
 }

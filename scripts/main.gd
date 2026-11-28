@@ -97,9 +97,13 @@ var drone := ScoutFlight.new(ScoutSite)
 var _scout_input_locked := false
 var raft := CargoRaft.new()
 var raft_recovery_progress := 0.0
+var neri_installation_acknowledged := false
 
 func contract() -> Dictionary:
 	return Contracts.job(contract_id)
+
+func neri_station_active() -> bool:
+	return profile.neri_water_station_active
 
 func can_raft_route() -> bool:
 	return contract_id == "koya_luma"
@@ -433,12 +437,14 @@ func complete_order(stop: String) -> bool:
 	var empty_arrival: bool = manifest.orders.is_empty() and stop == contract().destination
 	if order.is_empty() and not empty_arrival:
 		return false
+	var first_neri_installation: bool = order.get("id") == "neri_filters" and not neri_station_active()
 	var committed: bool = profile.commit_arrival(mission_id) if empty_arrival else profile.award_order(mission_id, order.id)
 	if not committed:
 		set_notice("unload_notice", "Delivery not saved. Cargo retained. Hold E to retry. %s", [profile.load_notice])
 		return false
 	if not empty_arrival:
 		manifest.mark_completed(order.id)
+		neri_installation_acknowledged = neri_installation_acknowledged or first_neri_installation
 		if stop == "luma" and raft.phase == CargoRaft.Phase.SECURED:
 			raft.reset()
 	run_support = manifest.earned_support()
@@ -452,6 +458,9 @@ func complete_order(stop: String) -> bool:
 	if stop == contract().destination:
 		delivered = manifest.completed_count() == manifest.total_count()
 		state = "success" if delivered else "partial"
+		if delivered and stop == "neri":
+			# Keep the station's yard above the controls at any valid dock position.
+			camera_y = neri_pos.y - 470.0
 		velocity = Vector2.ZERO
 		cruise_active = false
 		engine_throttle = 0.0
@@ -659,6 +668,7 @@ func reset_run() -> void:
 	drone.reset()
 	raft.reset()
 	raft_recovery_progress = 0.0
+	neri_installation_acknowledged = false
 	_scout_input_locked = false
 	_waterfall_reject_time = 0.0
 	_notice_templates.clear()

@@ -184,7 +184,7 @@ enabled = true
 offset_left = 190.0
 offset_top = 1470.0
 theme_override_font_sizes/font_size = 22
-text = "Neri / water service"
+text = "Neri / awaiting filters"
 
 [node name="Neri" parent="." instance=ExtResource("11_neri")]
 position = Vector2(360, 1640)
@@ -193,7 +193,7 @@ position = Vector2(360, 1640)
 offset_left = 730.0
 offset_top = 1470.0
 theme_override_font_sizes/font_size = 22
-text = "Neri / filters received"
+text = "Neri / water running"
 
 [node name="NeriReceived" parent="." instance=ExtResource("11_neri")]
 position = Vector2(900, 1640)

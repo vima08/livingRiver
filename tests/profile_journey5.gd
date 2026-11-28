@@ -70,7 +70,7 @@ func _initialize() -> void:
 		check(profile.credits == 237 and profile.equipped == "river_triple" and profile.current_landing == "base" and profile.next_mission_id == 9 and profile.mutation_blocked, "v%d blocked migration retains valid progress" % version)
 		check(profile.begin_mission("base_full") == 0 and not profile.award_order(8, "koya_filters") and JSON.parse_string(FileAccess.get_file_as_string(SAVE)).version == version, "Blocked migration cannot issue or reinterpret old mission")
 		unblock()
-		check(profile.save_profile() and not profile.mutation_blocked and JSON.parse_string(FileAccess.get_file_as_string(SAVE)).version == 3, "Migration retries with strict v3 write")
+		check(profile.save_profile() and not profile.mutation_blocked and JSON.parse_string(FileAccess.get_file_as_string(SAVE)).version == Profile.PROFILE_VERSION, "Migration retries with the current profile format")
 		check(not profile.award_order(8, "luma_food") and not profile.award_order(8, "koya_filters"), "Migrated receipts are sealed")
 	var profile = fresh()
 	check(profile.reset_profile(), "Explicit reset succeeds")

@@ -22,6 +22,11 @@ const RAFT_SITE = CargoRaft.DEFAULT_SITE
 		preview_southbound = value
 		if Engine.is_editor_hint() and is_node_ready():
 			_update_preview()
+@export var preview_neri_working := false:
+	set(value):
+		preview_neri_working = value
+		if is_node_ready() and game is Preview:
+			_update_preview()
 @export_enum("Early", "Crossing", "Clear") var preview_hippo_pose: int = 0:
 	set(value):
 		preview_hippo_pose = value
@@ -127,6 +132,7 @@ func _update_preview() -> void:
 		game.set_hippo_preview(preview_hippo_pose)
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
 	game.travel_sign = 1.0 if preview_southbound and preview_region != 10 else -1.0
+	game.neri_working = preview_neri_working
 	game.set_scout_preview(preview_region == 10, preview_scout_pose)
 	game.set_raft_preview(preview_region == 11, preview_raft_pose)
 	_sync_scenes()
@@ -168,8 +174,8 @@ func _sync_scenes() -> void:
 	_position_asset($NeriLanding, game.neri_pos, 220.0)
 	$LumaLanding.set_received(game.completed_order("luma_food"))
 	$KoyaLanding.set_received(game.completed_order("koya_filters"))
-	$NeriLanding.set_received(game.completed_order("neri_filters"))
-	for node in [$FuelBuoy, $LumaLanding, $KoyaLanding]:
+	$NeriLanding.set_received(game.neri_station_active())
+	for node in [$FuelBuoy, $LumaLanding, $KoyaLanding, $NeriLanding]:
 		if node.visible and node.has_method("set_animation_time"):
 			node.set_animation_time(game.elapsed)
 	if not Engine.is_editor_hint():

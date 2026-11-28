@@ -63,6 +63,7 @@ var dock_pos := Vector2.ZERO
 var luma_pos := Vector2.ZERO
 var base_pos := Vector2.ZERO
 var neri_pos := Vector2.ZERO
+var neri_working := false
 var manifest := PreviewCargo.new()
 var hippo := PreviewHippo.new()
 var drone := PreviewDrone.new()
@@ -142,6 +143,9 @@ func current_at(pos: Vector2) -> Vector2:
 
 func completed_order(_id: String) -> bool:
 	return false
+
+func neri_station_active() -> bool:
+	return neri_working
 
 func boat_angle() -> float:
 	return PI if travel_sign > 0.0 else 0.0

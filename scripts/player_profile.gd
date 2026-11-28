@@ -2,6 +2,7 @@ class_name RiverProfile
 extends RefCounted
 
 const DELIVERY_REWARD := 100
+const PROFILE_VERSION := 4
 # Only these orders existed in version 2 and sealed migration receipts.
 const ORDER_REWARDS := {"luma_food": 60, "koya_filters": DELIVERY_REWARD}
 const MAX_RECEIPT_ORDERS := 2
@@ -20,6 +21,7 @@ var receipt_orders: Array[String] = []
 var current_landing: String = "base"
 var receipt_contract: String = ""
 var receipt_terminal: bool = true
+var neri_water_station_active: bool = false
 var mutation_blocked: bool = false
 var _protected_source: bool = false
 var _migration_pending: bool = false
@@ -42,12 +44,14 @@ func _defaults() -> void:
 	current_landing = "base"
 	receipt_contract = ""
 	receipt_terminal = true
+	neri_water_station_active = false
 
 func _data() -> Dictionary:
-	return {"version": 3, "credits": credits, "owned": owned.duplicate(), "equipped": equipped,
+	return {"version": PROFILE_VERSION, "credits": credits, "owned": owned.duplicate(), "equipped": equipped,
 		"last_rewarded_mission": last_rewarded_mission, "next_mission_id": next_mission_id,
 		"receipt_mission": receipt_mission, "receipt_orders": receipt_orders.duplicate(),
-		"current_landing": current_landing, "receipt_contract": receipt_contract, "receipt_terminal": receipt_terminal}
+		"current_landing": current_landing, "receipt_contract": receipt_contract, "receipt_terminal": receipt_terminal,
+		"neri_water_station_active": neri_water_station_active}
 
 func _apply(data: Dictionary) -> void:
 	credits = int(data.credits)
@@ -60,6 +64,7 @@ func _apply(data: Dictionary) -> void:
 	current_landing = data.get("current_landing", "base")
 	receipt_contract = data.get("receipt_contract", "")
 	receipt_terminal = data.get("receipt_terminal", true)
+	neri_water_station_active = data.get("neri_water_station_active", false)
 
 func _whole(value: Variant, minimum: int, maximum: int) -> bool:
 	if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
@@ -72,9 +77,12 @@ func _valid(data: Variant) -> bool:
 	for key in ["version", "credits", "owned", "equipped", "last_rewarded_mission", "next_mission_id"]:
 		if not data.has(key):
 			return false
-	if not _whole(data.version, 1, 3) or not _whole(data.credits, 0, MAX_VALUE):
+	if not _whole(data.version, 1, PROFILE_VERSION) or not _whole(data.credits, 0, MAX_VALUE):
 		return false
-	if data.size() != {1: 6, 2: 8, 3: 11}[int(data.version)]:
+	var version := int(data.version)
+	if data.size() != {1: 6, 2: 8, 3: 11, 4: 12}[version]:
+		return false
+	if version == 4 and not data.get("neri_water_station_active") is bool:
 		return false
 	if not _whole(data.next_mission_id, 1, MAX_VALUE) or not _whole(data.last_rewarded_mission, 0, int(data.next_mission_id) - 1):
 		return false
@@ -87,7 +95,7 @@ func _valid(data: Variant) -> bool:
 		seen.append(id)
 	if not ("river_twin" in seen and data.equipped is String and data.equipped in seen):
 		return false
-	if int(data.version) == 1:
+	if version == 1:
 		return true
 	if not data.has("receipt_mission") or not data.has("receipt_orders"):
 		return false
@@ -96,7 +104,7 @@ func _valid(data: Variant) -> bool:
 	if data.receipt_orders.size() > MAX_RECEIPT_ORDERS:
 		return false
 	# v2 predates tributaries: do not reinterpret malformed legacy IDs as valid.
-	var allowed_orders: Dictionary = ORDER_REWARDS if int(data.version) == 2 else Contracts.ORDERS
+	var allowed_orders: Dictionary = ORDER_REWARDS if version == 2 else Contracts.ORDERS
 	var seen_orders: Array[String] = []
 	for order_id in data.receipt_orders:
 		if not order_id is String or not allowed_orders.has(order_id) or order_id in seen_orders:
@@ -111,8 +119,10 @@ func _valid(data: Variant) -> bool:
 			return false
 		if not seen_orders.is_empty() and int(data.last_rewarded_mission) != int(data.receipt_mission):
 			return false
-	if int(data.version) == 2:
+	if version == 2:
 		return true
+	if version == 4 and "neri_filters" in seen_orders and not data.neri_water_station_active:
+		return false
 	for key in ["current_landing", "receipt_contract", "receipt_terminal"]:
 		if not data.has(key):
 			return false
@@ -165,8 +175,10 @@ func load_profile() -> void:
 		_protect("Invalid or unsupported profile. Original save preserved; progression changes are blocked until an explicit reset.")
 		return
 	_apply(json.data)
-	# Old missions are abandoned, never reinterpreted as payable contracts.
-	if int(json.data.version) < 3 and not save_profile():
+	var version := int(json.data.version)
+	if version == 3:
+		neri_water_station_active = "neri_filters" in receipt_orders
+	if version < PROFILE_VERSION and not save_profile():
 		_migration_pending = true
 		mutation_blocked = true
 		load_notice = "Older profile loaded. Migration could not be saved; launch must wait for a safe save. Please retry."
@@ -280,6 +292,8 @@ func award_order(mission_id: int, order_id: String) -> bool:
 	receipt_orders.append(order_id)
 	current_landing = Contracts.ORDERS[order_id].stop
 	receipt_terminal = current_landing == Contracts.JOBS[receipt_contract].destination
+	if order_id == "neri_filters":
+		neri_water_station_active = true
 	return _commit(previous)
 
 func commit_arrival(mission_id: int) -> bool:

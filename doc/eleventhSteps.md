@@ -41,7 +41,7 @@ Towing, remote simulation, extra cargo capacity, upgrade costs, and persistent r
 - [x] Compare matched 600-frame 1280×720 sweeps at the raft reach and an unaffected control, and replay launch, drift and catch with matching camera positions. Preserve both test orders. Record mean, p95, max, draws and intervals above 33.333 ms, with startup separate. Investigate repeatable mean increases above 10%. Preserve existing renderer caches and batching.
 - [x] Import and startup pass. Independent critics review actual evidence. Record limits of scripted motion and audio checks. The user schedules manual playtests.
 
-Persistent community improvements follow as a separate milestone. Pirate evasion remains later on the roadmap. [Roadmap](seventhSteps.md#proposed-milestones-after-this)
+The next milestone gives Neri a persistent water service after the existing filter delivery. Pirate evasion remains later on the roadmap. [Milestone 12 plan](twelfthSteps.md) · [Roadmap](seventhSteps.md#proposed-milestones-after-this)
 
 ## Ready-to-use implementation task
 
