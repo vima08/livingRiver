@@ -35,7 +35,7 @@ Survey a calm stretch below the first current zone near y=−2,500. This is a ca
 - [x] Compare matched 600-frame 1280×720 renderer sweeps at the encounter and at an unaffected control, using identical view, warmup, language and audio. Include one moving-animal replay. Record mean, p95, max, draw calls and intervals above 33.333 ms, with startup separate. Retain both orders and investigate repeatable mean increases above 10%. Keep existing water batching, cached foliage and waterfall meshes.
 - [x] Import and launch successfully and obtain actual critic verdicts. The user schedules manual playtests. Record the limits of scripted motion and audio checks.
 
-Drone scouting follows as a separate milestone. Cargo rafts, persistent community improvements and pirate evasion remain later roadmap items. [Roadmap](seventhSteps.md#proposed-milestones-after-this)
+Milestone 10 plans one drone scouting flight from below the waterfall. Cargo rafts, persistent community improvements and pirate evasion follow. [Drone plan](tenthSteps.md) · [Roadmap](seventhSteps.md#proposed-milestones-after-this)
 
 ## Ready-to-use implementation task
 

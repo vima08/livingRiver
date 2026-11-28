@@ -8,8 +8,9 @@ const Layout = preload("res://scripts/river_layout.gd")
 const WATERFALL = Layout.DEFAULT_WATERFALL
 const HIPPO = preload("res://resources/hippo_layout.tres")
 const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
+const SCOUT_SITE = preload("res://resources/scout_site.tres")
 
-@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall", "Hippo") var preview_region: int = 0:
+@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall", "Hippo", "Scout") var preview_region: int = 0:
 	set(value):
 		preview_region = value
 		if Engine.is_editor_hint() and is_node_ready():
@@ -22,6 +23,11 @@ const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 @export_enum("Early", "Crossing", "Clear") var preview_hippo_pose: int = 0:
 	set(value):
 		preview_hippo_pose = value
+		if Engine.is_editor_hint() and is_node_ready():
+			_update_preview()
+@export_enum("Mooring", "Survey", "Observed") var preview_scout_pose: int = 0:
+	set(value):
+		preview_scout_pose = value
 		if Engine.is_editor_hint() and is_node_ready():
 			_update_preview()
 var _locale := ""
@@ -55,6 +61,9 @@ var _waterfall_canopy := PackedVector2Array()
 @onready var waterfall := $Waterfall
 @onready var hippo_art := $Hippo
 @onready var hippo_markers := $HippoMarkers
+@onready var scout_mooring := $ScoutMooring
+@onready var scout_survey := $ScoutSurvey
+@onready var scout_drone := $ScoutDrone
 
 func _ready() -> void:
 	if Engine.is_editor_hint() or not get_parent().has_method("river_center"):
@@ -68,10 +77,13 @@ func _ready() -> void:
 	current_textures = [preload("res://assets/visual/current_gentle.svg"), preload("res://assets/visual/current_rapids.svg") ]
 	WATERFALL.changed.connect(_rebuild_waterfall_divider)
 	_rebuild_waterfall_divider()
+	SCOUT_SITE.changed.connect(_sync_scout_mooring_size)
+	_sync_scout_mooring_size()
 	if Engine.is_editor_hint() or game is Preview:
 		whirlpool.geometry_changed.connect(_update_preview)
 		WATERFALL.changed.connect(_update_preview)
 		HIPPO.changed.connect(_update_preview)
+		SCOUT_SITE.changed.connect(_update_preview)
 		_update_preview()
 
 func _process(_delta: float) -> void:
@@ -90,7 +102,7 @@ func _update_preview() -> void:
 	var waterfall_view_y: float = WATERFALL.center.y + (WATERFALL.split_half_length - 210.0) * approach_sign
 	var hippo_view_y: float = HIPPO.warning_y(-approach_sign) if preview_hippo_pose == 0 else HIPPO.pocket_center(-approach_sign).y
 	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y,
-		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y, hippo_view_y]
+		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y, hippo_view_y, SCOUT_SITE.mooring_center.y]
 	var y: float = positions[preview_region]
 	game.boat_pos = Vector2(game.river_center(y), y)
 	if preview_region == 1:
@@ -105,7 +117,8 @@ func _update_preview() -> void:
 		game.boat_pos.x = HIPPO.pocket_center_x
 		game.set_hippo_preview(preview_hippo_pose)
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
-	game.travel_sign = 1.0 if preview_southbound else -1.0
+	game.travel_sign = 1.0 if preview_southbound and preview_region != 10 else -1.0
+	game.set_scout_preview(preview_region == 10, preview_scout_pose)
 	_sync_scenes()
 	queue_redraw()
 
@@ -114,6 +127,7 @@ func _sync_scenes() -> void:
 		return
 	_sync_whirlpool()
 	_sync_hippo()
+	_sync_scout()
 	waterfall.set_camera_y(game.camera_y)
 	if waterfall.visible:
 		waterfall.set_animation_time(game.elapsed)
@@ -153,6 +167,7 @@ func _sync_scenes() -> void:
 				node.refresh_locale()
 			waterfall.refresh_locale()
 			hippo_markers.refresh_locale()
+			scout_mooring.refresh_locale()
 
 func _sync_whirlpool() -> void:
 	var center: Vector2 = whirlpool.world_center()
@@ -172,6 +187,24 @@ func _sync_hippo() -> void:
 		hippo_art.position = Vector2(encounter.position.x, screen_y)
 		hippo_art.set_pose(encounter.heading, HIPPO.body_radius, encounter.elapsed)
 	hippo_markers.sync_view(game.camera_y, encounter.phase == HippoEncounter.Phase.CLEAR)
+
+func _sync_scout_mooring_size() -> void:
+	scout_mooring.set_pocket_size(SCOUT_SITE.mooring_size)
+
+func _sync_scout() -> void:
+	var screen_y: float = SCOUT_SITE.mooring_center.y - game.camera_y
+	var margin: float = SCOUT_SITE.mooring_size.y * 0.5
+	scout_mooring.visible = screen_y > -margin and screen_y < 720.0 + margin and game.can_scout_route()
+	if scout_mooring.visible:
+		scout_mooring.position = Vector2(SCOUT_SITE.mooring_center.x, screen_y)
+	var drone = game.drone
+	var flying: bool = drone.active()
+	scout_drone.visible = flying
+	scout_survey.visible = flying
+	if flying:
+		scout_drone.position = _screen(drone.position)
+		scout_drone.set_pose(drone.heading, drone.elapsed)
+		scout_survey.sync_view(game.camera_y, drone.home, drone.ramp_seen, drone.bypass_seen)
 
 func _position_asset(node: Node2D, world_position: Vector2, margin: float) -> void:
 	node.position = _screen(world_position)

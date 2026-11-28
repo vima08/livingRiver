@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/scout_site.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mooring_center = Vector2(510, -22800)
+mooring_size = Vector2(144, 156)
+survey_bounds = Rect2(380, -24490, 680, 1810)
+launch_speed_limit = 12.0

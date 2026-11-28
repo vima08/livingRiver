@@ -65,7 +65,7 @@ The starter **River Twin** and alternative **River Triple** are data Resources i
 
 ## Checks and evidence
 
-The current build includes the hippo, whirlpool and waterfall. [Milestone 9 plan](doc/ninthSteps.md) · [Review evidence](doc/workbench.md)
+On northbound Koya trips, stop inside the scout mooring below the waterfall. Press F to launch, fly with W/A/S/D or arrows, and follow the survey arrow. F recalls the drone, and the battery reserve also triggers a return. After landing, F toggles the revealed route diagram while the boat is near the waterfall. [Milestone 10 plan](doc/tenthSteps.md) · [Review evidence](doc/workbench.md)
 
 Use the console executable above as `$godotExe`:
 

@@ -53,6 +53,8 @@ Milestone 7 implements one editable whirlpool with a safe bypass. Milestone 8 ad
 
 Neri uses a west tributary north of Luma, with a 240-unit channel, a separating land strip and finite upstream cap. Shared geometry is in `river_layout.gd`; branch-region capsule collision consumes its disjoint water intervals. Main-channel geometry remains fixed. `river_routes.gd` measures connected path distances, including wrong-arm travel back through the junction. Luma supplies `neri_filters` for 100 support, Neri supplies existing `luma_food` for 60. Version-3 save structure is retained; preserve strict legacy/new-ID validation and atomic arrivals. Cargo artwork follows cargo type. Neri's receiving service effect is run-only. Dedicated map/native Neri scenes and safe Junction/Neri previews remain editable.
 
+Milestone 9 adds one editable hippo crossing with a waiting pocket and open left lane. Preserve the cached native hippo body and separately animated ripples. Milestone 10 adds a single optional scout flight per northbound Koya leg from the mooring below the waterfall. The drone and reveals are local to the leg. The boat stays secured and the existing renderer follows the drone. Preserve the automatic return reserve and the release guard on return. R and End run recover at the saved landing. See `doc/ninthSteps.md`, `doc/tenthSteps.md` and the workbench for the technical reviews.
+
 Method reference: [How to Run a Gauntlet Loop](https://somethingbig.ai/gauntlet-loop).
 
 Use separate builders and fresh-context critics. Compare actual artifacts with explicit quality bars, fix the largest gap, and repeat until the bar passes or the user stops the work. Do not use a fixed round count as acceptance.

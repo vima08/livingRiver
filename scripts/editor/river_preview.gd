@@ -5,6 +5,7 @@ extends RefCounted
 const Layout = preload("res://scripts/river_layout.gd")
 const HippoGeometry = preload("res://resources/hippo_layout.tres")
 const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
+const ScoutSite = preload("res://resources/scout_site.tres")
 
 class PreviewCargo:
 	extends RefCounted
@@ -23,6 +24,20 @@ class PreviewHippo:
 	var phase := HippoEncounter.Phase.WARNING
 	var elapsed := 0.0
 
+class PreviewDrone:
+	extends RefCounted
+
+	var home := Vector2.ZERO
+	var position := Vector2.ZERO
+	var heading := Vector2.UP
+	var elapsed := 0.0
+	var ramp_seen := false
+	var bypass_seen := false
+	var flying := false
+
+	func active() -> bool:
+		return flying
+
 var camera_y := -520.0
 var boat_pos := Vector2(640, 0)
 var elapsed := 0.0
@@ -39,6 +54,8 @@ var base_pos := Vector2.ZERO
 var neri_pos := Vector2.ZERO
 var manifest := PreviewCargo.new()
 var hippo := PreviewHippo.new()
+var drone := PreviewDrone.new()
+var show_scout_mooring := false
 
 func _init() -> void:
 	var route: Dictionary = Layout.build()
@@ -56,6 +73,21 @@ func set_hippo_preview(pose: int) -> void:
 	hippo.position = HippoGeometry.crossing_position(progress)
 	hippo.heading = HippoGeometry.crossing_direction(progress)
 	hippo.elapsed = float(pose)
+
+func set_scout_preview(enabled: bool, pose: int) -> void:
+	show_scout_mooring = enabled
+	drone.flying = enabled and pose > 0
+	drone.ramp_seen = pose == 2
+	drone.bypass_seen = pose == 2
+	drone.home = ScoutSite.mooring_center
+	drone.position = ScoutSite.bypass_observation() + Vector2(48.0, 80.0)
+	drone.elapsed = float(pose) * 3.0
+	if enabled:
+		boat_pos = drone.home
+		camera_y = drone.position.y - 360.0 if drone.flying else boat_pos.y - 520.0
+
+func can_scout_route() -> bool:
+	return show_scout_mooring
 
 func river_center(y: float) -> float:
 	return Layout.river_center(y)

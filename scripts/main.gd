@@ -23,6 +23,9 @@ const Crossing = preload("res://scripts/waterfall_crossing.gd")
 const Waterfall = Layout.DEFAULT_WATERFALL
 const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 const HippoSite = preload("res://resources/hippo_layout.tres")
+const ScoutSite = preload("res://resources/scout_site.tres")
+const ScoutFlight = preload("res://scripts/scout_flight.gd")
+const SCOUT_HANDOFF_ACTIONS := [&"steer_left", &"steer_right", &"accelerate", &"slow_down", &"deliver", &"scout"]
 
 @onready var whirlpool: Whirlpool = $RiverWorld/Whirlpool
 
@@ -85,9 +88,86 @@ var waterfall_crossing := Crossing.new()
 var _waterfall_reject_time := 0.0
 var _waterfall_recovery_gear := 9
 var hippo := HippoEncounter.new(HippoSite)
+var drone := ScoutFlight.new(ScoutSite)
+var _scout_input_locked := false
 
 func contract() -> Dictionary:
 	return Contracts.job(contract_id)
+
+func can_scout_route() -> bool:
+	return travel_sign < 0.0 and contract().get("destination") == "koya"
+
+func can_launch_scout() -> bool:
+	if state != "running" or not ui_screen.is_empty() or drone.phase != ScoutFlight.Phase.READY or not can_scout_route():
+		return false
+	if cruise_active or crossing_active() or velocity.length_squared() > ScoutSite.launch_speed_limit * ScoutSite.launch_speed_limit:
+		return false
+	return ScoutSite.contains_hull(boat_pos, Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS, BOAT_RADIUS)
+
+func launch_scout() -> bool:
+	if not can_launch_scout() or not drone.launch(boat_pos):
+		return false
+	velocity = Vector2.ZERO
+	cruise_active = false
+	engine_throttle = 0.0
+	unload_progress = 0.0
+	return true
+
+func scout_reveal_available() -> bool:
+	if state not in ["running", "paused"]:
+		return false
+	return (drone.ramp_seen or drone.bypass_seen) and (drone.active() \
+		or (boat_pos.y >= ScoutSite.survey_bounds.position.y - 350.0 and boat_pos.y <= ScoutSite.mooring_center.y + 220.0))
+
+func scout_notice() -> String:
+	var ahead: float = (ScoutSite.mooring_center.y - boat_pos.y) * travel_sign
+	if ahead > 360.0 or ahead < -120.0 or not can_scout_route():
+		return ""
+	if drone.phase == ScoutFlight.Phase.SPENT:
+		return "SCOUT MOORING / Flight used for this leg."
+	if can_launch_scout():
+		return "SCOUT MOORING / F to launch drone."
+	return "SCOUT MOORING AHEAD / Stop inside the marked pocket."
+
+func advance_scout(delta: float, direction: Vector2) -> void:
+	if state != "running" or not ui_screen.is_empty() or not drone.active():
+		return
+	elapsed += delta
+	drone.advance(delta, direction)
+	var camera_lead := lerpf(520.0, 360.0, clampf(drone.position.distance_to(drone.home) / 500.0, 0.0, 1.0))
+	camera_y = move_toward(camera_y, drone.position.y - camera_lead, 880.0 * delta)
+	if not drone.active():
+		camera_y = boat_pos.y - 520.0
+		_scout_input_locked = true
+
+func _scout_physics(delta: float) -> void:
+	if Input.is_action_just_pressed("restart"):
+		open_map()
+		return
+	if Input.is_action_just_pressed("pause_run"):
+		if state == "running":
+			state = "paused"
+		else:
+			resume_run()
+		return
+	if state != "running":
+		return
+	if drone.active():
+		if Input.is_action_just_pressed("scout"):
+			drone.recall()
+		advance_scout(delta, Input.get_vector("steer_left", "steer_right", "accelerate", "slow_down"))
+		return
+	_scout_input_locked = _scout_keys_held()
+	simulate(delta, Vector2.ZERO, true, false)
+
+func _scout_keys_held() -> bool:
+	for action in SCOUT_HANDOFF_ACTIONS:
+		if Input.is_action_pressed(action):
+			return true
+	for gear in range(1, 10):
+		if Input.is_action_pressed("gear_%d" % gear):
+			return true
+	return false
 
 func landing_name(id: String) -> String:
 	return str(Contracts.LANDINGS.get(id, id))
@@ -281,7 +361,7 @@ func next_stop_position() -> Vector2:
 	return landing_position(str(order.stop) if not order.is_empty() else str(contract().destination))
 
 func complete_order(stop: String) -> bool:
-	if not ui_screen.is_empty() or state != "running" or crossing_active() or nearby_stop() != stop or velocity.length() >= DOCK_SPEED:
+	if not ui_screen.is_empty() or state != "running" or drone.active() or crossing_active() or nearby_stop() != stop or velocity.length() >= DOCK_SPEED:
 		return false
 	var order: Dictionary = manifest.pending_for_stop(stop)
 	var empty_arrival: bool = manifest.orders.is_empty() and stop == contract().destination
@@ -390,6 +470,8 @@ func speed_kmh() -> float:
 	return velocity.length() * METERS_PER_WORLD_UNIT * 3.6
 
 func select_gear(gear: int) -> bool:
+	if drone.active() or _scout_input_locked:
+		return false
 	if not ui_screen.is_empty() or state not in ["ready", "running"]:
 		return false
 	if not engine.supports_gear(gear):
@@ -451,7 +533,7 @@ func setup_inputs() -> void:
 		"accelerate": [KEY_W, KEY_UP], "slow_down": [KEY_S, KEY_DOWN],
 		"deliver": [KEY_E], "restart": [KEY_R],
 		"start_run": [KEY_ENTER], "pause_run": [KEY_ESCAPE],
-		"toggle_fps": [KEY_QUOTELEFT], "depot": [KEY_B]
+		"toggle_fps": [KEY_QUOTELEFT], "depot": [KEY_B], "scout": [KEY_F]
 	}
 	for gear in range(1, 10):
 		bindings["gear_%d" % gear] = [KEY_0 + gear, KEY_KP_0 + gear]
@@ -506,6 +588,8 @@ func reset_run() -> void:
 	cruise_active = false
 	waterfall_crossing.reset()
 	hippo.reset()
+	drone.reset()
+	_scout_input_locked = false
 	_waterfall_reject_time = 0.0
 	_notice_templates.clear()
 	apply_equipped_engine()
@@ -541,11 +625,20 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_process_frames() <= _input_guard_until:
 		return
 	gear_notice_time = maxf(0, gear_notice_time - delta)
+	if Input.is_action_just_pressed("toggle_fps"):
+		show_fps = not show_fps
+	if drone.active() or _scout_input_locked:
+		_scout_physics(delta)
+		return
+	if Input.is_action_just_pressed("scout") and state == "running" \
+			and not Input.is_action_just_pressed("restart") and not Input.is_action_just_pressed("pause_run"):
+		if launch_scout():
+			return
+		if drone.phase == ScoutFlight.Phase.SPENT and scout_reveal_available():
+			drone.overlay_visible = not drone.overlay_visible
 	for gear in range(1, 10):
 		if Input.is_action_just_pressed("gear_%d" % gear):
 			select_gear(gear)
-	if Input.is_action_just_pressed("toggle_fps"):
-		show_fps = not show_fps
 	if Input.is_action_just_pressed("depot"):
 		if state == "depot":
 			close_depot()
@@ -584,7 +677,7 @@ func _physics_process(delta: float) -> void:
 		simulate(delta, steering, braking, Input.is_action_pressed("deliver"))
 
 func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -> void:
-	if not ui_screen.is_empty() or state != "running":
+	if not ui_screen.is_empty() or state != "running" or drone.active():
 		return
 	elapsed += delta
 	impact_cooldown = maxf(0, impact_cooldown - delta)
@@ -684,7 +777,7 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 func can_deliver() -> bool:
 	var stop := nearby_stop()
 	var matching: bool = not manifest.pending_for_stop(stop).is_empty() or (manifest.orders.is_empty() and stop == contract().destination)
-	return state == "running" and not crossing_active() and matching and velocity.length() < DOCK_SPEED
+	return state == "running" and not drone.active() and not crossing_active() and matching and velocity.length() < DOCK_SPEED
 
 func resolve_collisions() -> void:
 	var axis := Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
@@ -740,6 +833,10 @@ func take_impact(speed: float) -> void:
 	play_tone(110, 0.12)
 
 func finish_failure(reason: String) -> void:
+	_scout_input_locked = false
+	if drone.active():
+		drone.reset()
+		camera_y = boat_pos.y - 520.0
 	state = "failure"
 	failure_reason = reason
 	velocity = Vector2.ZERO

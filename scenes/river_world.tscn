@@ -11,6 +11,9 @@
 [ext_resource type="PackedScene" path="res://scenes/art/waterfall.tscn" id="9_waterfall"]
 [ext_resource type="PackedScene" path="res://scenes/art/hippo.tscn" id="10_hippo"]
 [ext_resource type="PackedScene" path="res://scenes/art/hippo_markers.tscn" id="11_hippo_markers"]
+[ext_resource type="PackedScene" path="res://scenes/art/scout_mooring.tscn" id="12_mooring"]
+[ext_resource type="PackedScene" path="res://scenes/art/scout_drone.tscn" id="13_drone"]
+[ext_resource type="Script" path="res://scripts/art/scout_survey_art.gd" id="14_survey"]
 
 [node name="RiverWorld" type="Node2D" unique_id=1447157986]
 script = ExtResource("1_view")
@@ -45,8 +48,18 @@ position = Vector2(468.84085, -13980)
 visible = false
 position = Vector2(716.9059, -25480)
 
+[node name="ScoutMooring" parent="." instance=ExtResource("12_mooring")]
+visible = false
+
 [node name="Boat" parent="." unique_id=1409381682 instance=ExtResource("2_boat")]
 position = Vector2(640, 520)
 
 [node name="NeriLanding" parent="." instance=ExtResource("7_neri")]
+visible = false
+
+[node name="ScoutSurvey" type="Node2D" parent="."]
+visible = false
+script = ExtResource("14_survey")
+
+[node name="ScoutDrone" parent="." instance=ExtResource("13_drone")]
 visible = false

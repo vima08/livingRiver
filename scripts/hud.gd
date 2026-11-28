@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const Contracts = preload("res://scripts/river_contracts.gd")
 const Text = preload("res://scripts/localization.gd")
+const ScoutSite = preload("res://resources/scout_site.tres")
+const ScoutFlight = preload("res://scripts/scout_flight.gd")
 
 var game: Node
 var canvas: Control
@@ -24,8 +26,12 @@ class HudCanvas extends Control:
 	var launch_button: Button
 	var map_button: Button
 	var _button_signature := ""
+	var _survey_ramp := PackedVector2Array()
+	var _survey_bypass := PackedVector2Array()
 
 	func _ready() -> void:
+		_survey_ramp = survey_points(ScoutSite.ramp_line())
+		_survey_bypass = survey_points(ScoutSite.bypass_line())
 		depot_buttons.append(make_button("Equip River Twin", Rect2(240, 420, 350, 34), func(): game.equip_engine("river_twin")))
 		depot_buttons.append(make_button("Buy River Triple", Rect2(670, 420, 350, 34), func():
 			if "river_triple" in game.profile.owned:
@@ -144,7 +150,14 @@ class HudCanvas extends Control:
 		text(Vector2(1060, 39), "RUN COMPLETE" if game.state == "success" else "RUN ENDED" if ended else Text.t("NEXT: %s", [str(next.get("recipient", game.landing_name(game.contract().destination)))]), 12, mint)
 		text(Vector2(1060, 59), Text.t("%02d:%02d elapsed", [int(game.elapsed) / 60, int(game.elapsed) % 60]) if ended else Text.t("%0.2f km / %02d:%02d", [remaining / 1000, int(game.elapsed) / 60, int(game.elapsed) % 60]), 15)
 		box(Rect2(22, 660, 1236, 42), Color(0.035, 0.12, 0.11, 0.96), 10)
+		if game.drone.active():
+			draw_scout_flight()
+			return
 		text(Vector2(40, 686), Text.t("A D Screen steer   W Start cruise   S Stop   1-%d Gears   9 Reverse   Hold E Dock   R Landing map   ESC Pause   ` FPS", [game.engine.gear_count()]), 14)
+		if game.scout_reveal_available():
+			text(Vector2(1080, 686), "F Survey", 14, mint)
+			if game.drone.overlay_visible:
+				draw_survey()
 		box(Rect2(22, 91, 216, 113), ink, 10)
 		text(Vector2(38, 112), "ACTUAL SPEED / GEAR", 11, mint)
 		text(Vector2(38, 145), "%02.0f" % game.speed_kmh(), 30)
@@ -179,6 +192,7 @@ class HudCanvas extends Control:
 		var stop: String = game.nearby_stop()
 		var step_notice: String = game.waterfall_notice()
 		var wildlife_notice: String = game.hippo_notice()
+		var scout_message: String = game.scout_notice()
 		var threshold: float = game.DOCK_SPEED * game.METERS_PER_WORLD_UNIT * 3.6
 		if not stop.is_empty():
 			if game.manifest.pending_for_stop(stop).is_empty() and not (game.manifest.orders.is_empty() and stop == game.contract().destination):
@@ -195,6 +209,8 @@ class HudCanvas extends Control:
 			message = "REFUEL BUOY / Touch the orange buoy for fuel."
 		elif game.boat_pos.distance_to(game.next_stop_position()) < 650:
 			message = Text.t("%s / Enter the circle. Tap S to stop.", [next_name])
+		elif not scout_message.is_empty():
+			message = scout_message
 		elif not step_notice.is_empty():
 			message = step_notice
 		elif not wildlife_notice.is_empty():
@@ -207,7 +223,7 @@ class HudCanvas extends Control:
 			message = "FORK / LEFT: wide, forgiving | RIGHT: stronger southward rapids"
 		elif game.island_half_width(game.boat_pos.y) > 0:
 			message = "RAPIDS / Strong southward flow. Keep clear of rocks." if game.boat_pos.x > game.island_center(game.boat_pos.y) else "WIDE CHANNEL / Gentle southward flow. More room."
-		if stop.is_empty() and step_notice.is_empty() and wildlife_notice.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
+		if stop.is_empty() and step_notice.is_empty() and wildlife_notice.is_empty() and scout_message.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
 			message = "STOP PASSED / Brake, select 9 below 8 km/h and return to the landing."
 		if stop.is_empty() and not game.junction_notice().is_empty():
 			message = game.junction_notice()
@@ -222,6 +238,61 @@ class HudCanvas extends Control:
 		if game.unload_progress > 0:
 			box(Rect2(505, 600, 270, 12), ink, 5)
 			box(Rect2(505, 600, 270 * game.unload_progress / game.UNLOAD_SECONDS, 12), mint, 5)
+
+	func draw_scout_flight() -> void:
+		var drone: ScoutFlight = game.drone
+		box(Rect2(22, 91, 216, 188), ink, 10)
+		text(Vector2(38, 116), "DRONE BATTERY", 13, mint)
+		text(Vector2(38, 149), Text.t("%.1f s remaining", [drone.battery]), 21)
+		box(Rect2(38, 160, 184, 7), Color("35524b"), 3)
+		if drone.battery > 0.0:
+			box(Rect2(38, 160, 184 * drone.battery / ScoutFlight.BATTERY_SECONDS, 7), mint, 3)
+		text(Vector2(38, 195), Text.t("Mooring %.0f m", [drone.position.distance_to(drone.home) * game.METERS_PER_WORLD_UNIT]), 15)
+		text(Vector2(38, 216), "Boat secured", 14, mint)
+		var flight_message := "Follow the arrow to the ramp marker."
+		if drone.phase == ScoutFlight.Phase.RETURNING:
+			flight_message = "Returning on battery reserve." if drone.automatic_return else "Returning to the boat."
+		elif drone.ramp_seen and drone.bypass_seen:
+			flight_message = "Survey complete. F to recall."
+		elif drone.ramp_seen:
+			flight_message = "Follow the right channel to the exit marker."
+		elif drone.bypass_seen:
+			flight_message = "Bypass surveyed. Follow the arrow to the ramp."
+		if drone.phase == ScoutFlight.Phase.FLIGHT and not (drone.ramp_seen and drone.bypass_seen):
+			var target: Vector2 = ScoutSite.bypass_observation() if drone.ramp_seen else ScoutSite.ramp_observation()
+			var ahead := drone.position.direction_to(target)
+			var side := Vector2(-ahead.y, ahead.x)
+			var pointer := Vector2(205, 205)
+			draw_colored_polygon(PackedVector2Array([pointer + ahead * 11.0,
+				pointer - ahead * 7.0 + side * 7.0, pointer - ahead * 7.0 - side * 7.0]), mint if drone.ramp_seen else orange)
+		paragraph(Vector2(38, 241), flight_message, 184, 14)
+		text(Vector2(40, 686), "W A S D / Arrows Fly   F Recall   R Landing map   ESC Pause", 14)
+		if game.show_fps:
+			box(Rect2(1142, 88, 116, 34), ink, 8)
+			text(Vector2(1153, 111), Text.t("%d FPS", [Engine.get_frames_per_second()]), 18)
+		if game.scout_reveal_available():
+			draw_survey()
+
+	func survey_points(world_points: PackedVector2Array) -> PackedVector2Array:
+		var points := PackedVector2Array()
+		var bounds: Rect2 = ScoutSite.survey_bounds
+		for point in world_points:
+			points.append(Vector2(46, 343) + (point - bounds.position) / bounds.size * Vector2(167, 145))
+		return points
+
+	func draw_survey() -> void:
+		box(Rect2(22, 294, 216, 290), ink, 10, Color("496f5e"))
+		text(Vector2(38, 317), "WATERFALL SURVEY", 13, mint)
+		box(Rect2(38, 332, 184, 165), Color("254e4c"), 5)
+		if game.drone.ramp_seen:
+			draw_polyline(_survey_ramp, orange, 3.0, true)
+			draw_rect(Rect2(_survey_ramp[2] - Vector2(4, 4), Vector2(8, 8)), orange)
+			paragraph(Vector2(38, 520), "Ramp: align with the gate floats.", 184, 13, orange)
+		if game.drone.bypass_seen:
+			draw_polyline(_survey_bypass, mint, 3.0, true)
+			draw_circle(_survey_bypass[15], 4, mint)
+			paragraph(Vector2(38, 554), "Bypass: follow the bend before merging.", 184, 13, mint)
+		draw_circle(_survey_ramp[0], 4, cream)
 
 	func draw_briefing() -> void:
 		box(Rect2(250, 148, 780, 480), Color(0.025, 0.10, 0.09, 0.98), 18, Color("6b9a7b"))
