@@ -63,9 +63,11 @@ The game has an original looping engine, a quiet 32-second instrumental theme an
 
 The starter **River Twin** and alternative **River Triple** are data Resources in `resources/engines/`. Number keys select supported gears; unavailable gears leave the selection unchanged and show a message. Data supports at most eight forward gears, with 9 reserved for reverse. Current speed is ground speed, so assisting flow can exceed the engine's still-water speed range.
 
-## Checks and evidence
-
 On northbound Koya trips, stop inside the scout mooring below the waterfall. Press F to launch, fly with W/A/S/D or arrows, and follow the survey arrow. F recalls the drone, and the battery reserve also triggers a return. After landing, F toggles the revealed route diagram while the boat is near the waterfall. [Milestone 10 plan](doc/tenthSteps.md) · [Review evidence](doc/workbench.md)
+
+On the Koya–Luma food run, stop in the marked raft pocket and use the mint arrows to line up with the receiving crew. Press G to release. Follow the raft and moor at Luma, then hold E to confirm the delivery. If the raft misses, stop near it and hold E to retrieve the food. You can also take the food straight to the dock. [Milestone 11 plan](doc/eleventhSteps.md)
+
+## Checks and evidence
 
 Use the console executable above as `$godotExe`:
 
@@ -84,6 +86,9 @@ Use the console executable above as `$godotExe`:
 & $godotExe --headless --path . --script tests/localization_checks.gd
 & $godotExe --headless --path . --script tests/audio_checks.gd
 & $godotExe --headless --path . --script tests/audio_loop_checks.gd
+& $godotExe --headless --path . --script tests/raft_motion11.gd
+& $godotExe --headless --path . --script tests/raft_controls11.gd
+& $godotExe --headless --path . --script tests/raft_journeys11.gd
 & $godotExe --path . --script tests/map_graphical5.gd
 & $godotExe --path . --script tests/handling_graphical5.gd
 & $godotExe --path . --script tests/map_critic6.gd

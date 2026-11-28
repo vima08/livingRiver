@@ -142,6 +142,8 @@ class HudCanvas extends Control:
 		for i in game.manifest.orders.size():
 			var order: Dictionary = game.manifest.orders[i]
 			var cargo_status := "arrived" if order.completed else "returning" if ended else "aboard"
+			if cargo_status == "aboard" and game.can_raft_route() and not game.boat_has_food():
+				cargo_status = "with crew" if game.raft.phase == game.CargoRaft.Phase.SECURED else "on raft"
 			text(Vector2(650, 39 + i * 21), Text.t("%s: %s / %s", [order.recipient, order.cargo, cargo_status]), 12, mint if order.completed else cream)
 		if game.manifest.orders.is_empty():
 			text(Vector2(650, 39), "EMPTY / No cargo or reward", 12, mint)
@@ -193,8 +195,11 @@ class HudCanvas extends Control:
 		var step_notice: String = game.waterfall_notice()
 		var wildlife_notice: String = game.hippo_notice()
 		var scout_message: String = game.scout_notice()
+		var raft_message: String = game.raft_notice()
 		var threshold: float = game.DOCK_SPEED * game.METERS_PER_WORLD_UNIT * 3.6
-		if not stop.is_empty():
+		if not raft_message.is_empty():
+			message = raft_message
+		elif not stop.is_empty():
 			if game.manifest.pending_for_stop(stop).is_empty() and not (game.manifest.orders.is_empty() and stop == game.contract().destination):
 				message = Text.t("%s / No matching delivery. Continue to the next stop.", [game.landing_name(stop)])
 			elif game.speed_kmh() >= threshold:
@@ -223,21 +228,30 @@ class HudCanvas extends Control:
 			message = "FORK / LEFT: wide, forgiving | RIGHT: stronger southward rapids"
 		elif game.island_half_width(game.boat_pos.y) > 0:
 			message = "RAPIDS / Strong southward flow. Keep clear of rocks." if game.boat_pos.x > game.island_center(game.boat_pos.y) else "WIDE CHANNEL / Gentle southward flow. More room."
-		if stop.is_empty() and step_notice.is_empty() and wildlife_notice.is_empty() and scout_message.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
+		if stop.is_empty() and raft_message.is_empty() and step_notice.is_empty() and wildlife_notice.is_empty() and scout_message.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
 			message = "STOP PASSED / Brake, select 9 below 8 km/h and return to the landing."
-		if stop.is_empty() and not game.junction_notice().is_empty():
+		if stop.is_empty() and raft_message.is_empty() and not game.junction_notice().is_empty():
 			message = game.junction_notice()
 		var notice_width := 720.0
 		if not wildlife_notice.is_empty() and message == wildlife_notice:
 			notice_width = font.get_string_size(Text.t(message), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 32.0
-		box(Rect2(280, 94, notice_width, 36), Color(0.035, 0.12, 0.11, 0.94), 8)
-		text(Vector2(296, 118), message, 15)
-		if not game.unload_notice.is_empty():
+		var notice_y := 616.0 if not raft_message.is_empty() else 94.0
+		box(Rect2(280, notice_y, notice_width, 36), Color(0.035, 0.12, 0.11, 0.94), 8)
+		text(Vector2(296, notice_y + 24.0), message, 15)
+		if game.raft.phase in [game.CargoRaft.Phase.DRIFTING, game.CargoRaft.Phase.RECOVERY]:
+			var raft_y: float = game.raft.position.y - game.camera_y
+			if raft_y < 76.0 or raft_y > 606.0:
+				var arrow := "↑" if raft_y < 76.0 else "↓"
+				var meters: int = roundi(game.boat_pos.distance_to(game.raft.position) * game.METERS_PER_WORLD_UNIT)
+				box(Rect2(280, 579, 154, 29), ink, 8)
+				text(Vector2(296, 599), Text.t("%s Raft / %d m", [arrow, meters]), 14, mint)
+		if not game.unload_notice.is_empty() and game.unload_notice != game.RAFT_RECOVERED_NOTICE:
 			box(Rect2(280, 198, 720, 86), ink, 8)
 			paragraph(Vector2(296, 221), game.localized_notice("unload_notice"), 688, 14, orange)
-		if game.unload_progress > 0:
+		if game.raft_recovery_progress > 0 or game.unload_progress > 0:
+			var progress: float = game.raft_recovery_progress / game.RAFT_RECOVERY_SECONDS if game.raft_recovery_progress > 0 else game.unload_progress / game.UNLOAD_SECONDS
 			box(Rect2(505, 600, 270, 12), ink, 5)
-			box(Rect2(505, 600, 270 * game.unload_progress / game.UNLOAD_SECONDS, 12), mint, 5)
+			box(Rect2(505, 600, 270 * progress, 12), mint, 5)
 
 	func draw_scout_flight() -> void:
 		var drone: ScoutFlight = game.drone

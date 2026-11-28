@@ -6,12 +6,16 @@ const Layout = preload("res://scripts/river_layout.gd")
 const HippoGeometry = preload("res://resources/hippo_layout.tres")
 const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 const ScoutSite = preload("res://resources/scout_site.tres")
+const RaftSite = preload("res://resources/raft_site.tres")
+const CargoRaft = preload("res://scripts/cargo_raft.gd")
 
 class PreviewCargo:
 	extends RefCounted
 
-	func has_cargo(_cargo: String) -> bool:
-		return true
+	var show_filters := true
+
+	func has_cargo(cargo: String) -> bool:
+		return cargo == "Food" or (cargo == "Water filters" and show_filters)
 
 	func pending_for_stop(stop: String) -> Array:
 		return [stop] if stop in ["koya", "luma"] else []
@@ -38,6 +42,13 @@ class PreviewDrone:
 	func active() -> bool:
 		return flying
 
+class PreviewRaft:
+	extends RefCounted
+
+	var phase := CargoRaft.Phase.IDLE
+	var position := Vector2.ZERO
+	var velocity := Vector2.ZERO
+
 var camera_y := -520.0
 var boat_pos := Vector2(640, 0)
 var elapsed := 0.0
@@ -56,6 +67,8 @@ var manifest := PreviewCargo.new()
 var hippo := PreviewHippo.new()
 var drone := PreviewDrone.new()
 var show_scout_mooring := false
+var raft := PreviewRaft.new()
+var show_raft_reach := false
 
 func _init() -> void:
 	var route: Dictionary = Layout.build()
@@ -88,6 +101,29 @@ func set_scout_preview(enabled: bool, pose: int) -> void:
 
 func can_scout_route() -> bool:
 	return show_scout_mooring
+
+func set_raft_preview(enabled: bool, pose: int) -> void:
+	show_raft_reach = enabled
+	manifest.show_filters = not enabled
+	raft.phase = CargoRaft.Phase.IDLE
+	if not enabled:
+		return
+	var samples: PackedVector2Array = RaftSite.release_samples()
+	boat_pos = samples[0]
+	travel_sign = 1.0
+	if pose > 0:
+		var path: PackedVector2Array = RaftSite.guide_path(samples[1 if pose == 3 else 0])
+		raft.phase = [CargoRaft.Phase.IDLE, CargoRaft.Phase.DRIFTING, CargoRaft.Phase.SECURED, CargoRaft.Phase.RECOVERY][pose]
+		raft.position = path[floori(path.size() * 0.5)] if pose == 1 else path[-1]
+		raft.velocity = RaftSite.current_at(raft.position) if pose == 1 else Vector2.ZERO
+		boat_pos = raft.position + Vector2(90.0, -82.0)
+	camera_y = boat_pos.y - 200.0
+
+func can_raft_route() -> bool:
+	return show_raft_reach
+
+func boat_has_food() -> bool:
+	return raft.phase == CargoRaft.Phase.IDLE
 
 func river_center(y: float) -> float:
 	return Layout.river_center(y)

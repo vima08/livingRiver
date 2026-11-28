@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/cargo_raft_reach_art.gd" id="1_art"]
+[ext_resource type="PackedScene" path="res://scenes/art/cargo_raft_launch.tscn" id="2_launch"]
+[ext_resource type="PackedScene" path="res://scenes/art/cargo_raft_receiver.tscn" id="3_receiver"]
+[ext_resource type="PackedScene" path="res://scenes/art/cargo_raft_recovery.tscn" id="4_recovery"]
+[ext_resource type="PackedScene" path="res://scenes/art/cargo_raft.tscn" id="5_raft"]
+
+[node name="CargoRaftReach" type="Node2D"]
+script = ExtResource("1_art")
+
+[node name="Launch" parent="." instance=ExtResource("2_launch")]
+
+[node name="Receiver" parent="." instance=ExtResource("3_receiver")]
+
+[node name="Recovery" parent="." instance=ExtResource("4_recovery")]
+
+[node name="CrewLine" type="Line2D" parent="."]
+visible = false
+width = 2.0
+default_color = Color(0.98, 0.89, 0.66, 0.9)
+antialiased = true
+
+[node name="Raft" parent="." instance=ExtResource("5_raft")]
+
+[node name="Status" type="Node2D" parent="."]
+
+[node name="Secured" type="Line2D" parent="Status"]
+points = PackedVector2Array(-8, 0, -2, 6, 9, -6)
+width = 3.0
+default_color = Color(0.85, 1, 0.72, 1)
+antialiased = true
+
+[node name="Recovery" type="Line2D" parent="Status"]
+points = PackedVector2Array(0, -9, 9, 0, 0, 9, -9, 0)
+closed = true
+width = 3.0
+default_color = Color(1, 0.8, 0.45, 1)
+antialiased = true

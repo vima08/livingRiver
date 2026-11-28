@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[node name="CargoRaft" type="Node2D"]
+
+[node name="DriftWake" type="Line2D" parent="."]
+points = PackedVector2Array(-15, -16, -19, -23, -18, -30, -24, -39)
+width = 2.0
+default_color = Color(0.73, 0.94, 0.87, 0.65)
+antialiased = true
+
+[node name="StarboardWake" type="Line2D" parent="DriftWake"]
+points = PackedVector2Array(15, -16, 19, -23, 18, -31, 23, -35)
+width = 2.0
+default_color = Color(0.73, 0.94, 0.87, 0.65)
+antialiased = true
+
+[node name="Shadow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-17, -21, 16, -21, 23, -15, 23, 18, 17, 25, -17, 25, -21, 20, -21, -16)
+color = Color(0.06, 0.21, 0.19, 0.7)
+
+[node name="LogDeck" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-17, -22, 16, -22, 20, -17, 19, 18, 14, 22, -15, 22, -20, 17, -20, -17)
+color = Color(0.38, 0.23, 0.14, 1)
+
+[node name="CedarLogs" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-16, -20, -10, -20, -10, 18, -16, 19, -18, 15, -18, -16, -7, -20, -1, -20, -1, 20, -7, 20, 2, -20, 8, -20, 8, 20, 2, 20, 11, -20, 16, -20, 18, -16, 17, 15, 14, 19, 11, 19)
+polygons = [PackedInt32Array(0, 1, 2, 3, 4, 5), PackedInt32Array(6, 7, 8, 9), PackedInt32Array(10, 11, 12, 13), PackedInt32Array(14, 15, 16, 17, 18, 19)]
+color = Color(0.79, 0.55, 0.32, 1)
+
+[node name="DeckLashings" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-20, -16, 18, -16, 18, -12, -20, -12, -20, 14, 19, 14, 17, 18, -18, 18)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.97, 0.82, 0.52, 1)
+
+[node name="CrateSides" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-13, -11, -1, -11, -1, 13, -13, 13, 1, -11, 13, -11, 13, 13, 1, 13)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.32, 0.19, 0.11, 1)
+
+[node name="CrateLids" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-12, -12, -2, -12, -2, 10, -12, 10, 2, -12, 12, -12, 12, 10, 2, 10)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(1, 0.73, 0.35, 1)
+
+[node name="CargoStraps" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-13, -8, 13, -8, 13, -5, -13, -5, -13, 4, 13, 4, 13, 7, -13, 7)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.19, 0.35, 0.32, 1)

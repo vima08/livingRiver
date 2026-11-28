@@ -40,7 +40,7 @@ Limit scope to one authored launch area, one bounded flight and one existing rou
 - [x] Compare matched 600-frame 1280×720 runs at the mooring and an unaffected control. Add a replay of launch, flight and return with the same camera positions on the baseline where possible. Report mean, p95, max, draw calls and intervals over 33.333 ms. Report startup separately, retain both test orders and investigate repeatable mean increases above 10%.
 - [x] Import, startup, and independent technical reviews pass. Record the limits of staged motion and audio evidence. The user schedules manual playtests.
 
-Cargo rafts follow as a separate milestone. Persistent community improvements and pirate evasion stay on the later roadmap. [Roadmap](seventhSteps.md#proposed-milestones-after-this)
+Milestone 11 plans an optional cargo raft handoff at Luma. Persistent community improvements and pirate evasion follow. [Cargo raft plan](eleventhSteps.md) · [Roadmap](seventhSteps.md#proposed-milestones-after-this)
 
 ## Ready-to-use implementation task
 

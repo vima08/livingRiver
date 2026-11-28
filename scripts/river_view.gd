@@ -9,8 +9,10 @@ const WATERFALL = Layout.DEFAULT_WATERFALL
 const HIPPO = preload("res://resources/hippo_layout.tres")
 const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 const SCOUT_SITE = preload("res://resources/scout_site.tres")
+const CargoRaft = preload("res://scripts/cargo_raft.gd")
+const RAFT_SITE = CargoRaft.DEFAULT_SITE
 
-@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall", "Hippo", "Scout") var preview_region: int = 0:
+@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall", "Hippo", "Scout", "Cargo raft") var preview_region: int = 0:
 	set(value):
 		preview_region = value
 		if Engine.is_editor_hint() and is_node_ready():
@@ -28,6 +30,11 @@ const SCOUT_SITE = preload("res://resources/scout_site.tres")
 @export_enum("Mooring", "Survey", "Observed") var preview_scout_pose: int = 0:
 	set(value):
 		preview_scout_pose = value
+		if Engine.is_editor_hint() and is_node_ready():
+			_update_preview()
+@export_enum("Launch", "Drifting", "Secured", "Recovery") var preview_raft_pose: int = 0:
+	set(value):
+		preview_raft_pose = value
 		if Engine.is_editor_hint() and is_node_ready():
 			_update_preview()
 var _locale := ""
@@ -64,6 +71,7 @@ var _waterfall_canopy := PackedVector2Array()
 @onready var scout_mooring := $ScoutMooring
 @onready var scout_survey := $ScoutSurvey
 @onready var scout_drone := $ScoutDrone
+@onready var cargo_raft_reach := $CargoRaftReach
 
 func _ready() -> void:
 	if Engine.is_editor_hint() or not get_parent().has_method("river_center"):
@@ -84,6 +92,7 @@ func _ready() -> void:
 		WATERFALL.changed.connect(_update_preview)
 		HIPPO.changed.connect(_update_preview)
 		SCOUT_SITE.changed.connect(_update_preview)
+		RAFT_SITE.changed.connect(_update_preview)
 		_update_preview()
 
 func _process(_delta: float) -> void:
@@ -102,7 +111,7 @@ func _update_preview() -> void:
 	var waterfall_view_y: float = WATERFALL.center.y + (WATERFALL.split_half_length - 210.0) * approach_sign
 	var hippo_view_y: float = HIPPO.warning_y(-approach_sign) if preview_hippo_pose == 0 else HIPPO.pocket_center(-approach_sign).y
 	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y,
-		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y, hippo_view_y, SCOUT_SITE.mooring_center.y]
+		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y, hippo_view_y, SCOUT_SITE.mooring_center.y, RAFT_SITE.launch_bounds.get_center().y]
 	var y: float = positions[preview_region]
 	game.boat_pos = Vector2(game.river_center(y), y)
 	if preview_region == 1:
@@ -119,6 +128,7 @@ func _update_preview() -> void:
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
 	game.travel_sign = 1.0 if preview_southbound and preview_region != 10 else -1.0
 	game.set_scout_preview(preview_region == 10, preview_scout_pose)
+	game.set_raft_preview(preview_region == 11, preview_raft_pose)
 	_sync_scenes()
 	queue_redraw()
 
@@ -128,6 +138,9 @@ func _sync_scenes() -> void:
 	_sync_whirlpool()
 	_sync_hippo()
 	_sync_scout()
+	var has_food: bool = game.boat_has_food()
+	var raft_route: bool = game.can_raft_route() and (has_food or game.raft.phase != CargoRaft.Phase.IDLE)
+	cargo_raft_reach.sync_view(game.camera_y, raft_route, game.raft.phase, game.raft.position, game.raft.velocity)
 	waterfall.set_camera_y(game.camera_y)
 	if waterfall.visible:
 		waterfall.set_animation_time(game.elapsed)
@@ -146,7 +159,7 @@ func _sync_scenes() -> void:
 	_position_asset($Boat, game.boat_pos - Vector2(0.0, lift), 100.0)
 	$Boat.rotation = game.boat_angle()
 	$Boat.set_visual_lift(lift)
-	$Boat.set_boat_state(game.manifest.has_cargo("Water filters"), game.manifest.has_cargo("Food"), game.hull < 40)
+	$Boat.set_boat_state(game.manifest.has_cargo("Water filters"), has_food, game.hull < 40)
 	_position_asset($FuelBuoy, game.fuel_pickup, 100.0)
 	$FuelBuoy.visible = $FuelBuoy.visible and not game.pickup_taken
 	_position_asset($BaseLanding, game.base_pos, 200.0)
@@ -168,6 +181,7 @@ func _sync_scenes() -> void:
 			waterfall.refresh_locale()
 			hippo_markers.refresh_locale()
 			scout_mooring.refresh_locale()
+			cargo_raft_reach.refresh_locale()
 
 func _sync_whirlpool() -> void:
 	var center: Vector2 = whirlpool.world_center()

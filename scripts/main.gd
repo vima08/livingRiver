@@ -25,6 +25,11 @@ const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 const HippoSite = preload("res://resources/hippo_layout.tres")
 const ScoutSite = preload("res://resources/scout_site.tres")
 const ScoutFlight = preload("res://scripts/scout_flight.gd")
+const CargoRaft = preload("res://scripts/cargo_raft.gd")
+const RaftSite = CargoRaft.DEFAULT_SITE
+const RAFT_RECOVERY_DISTANCE := 92.0
+const RAFT_RECOVERY_SECONDS := 1.0
+const RAFT_RECOVERED_NOTICE := "FOOD RECOVERED / Deliver at Luma or return to the launch."
 const SCOUT_HANDOFF_ACTIONS := [&"steer_left", &"steer_right", &"accelerate", &"slow_down", &"deliver", &"scout"]
 
 @onready var whirlpool: Whirlpool = $RiverWorld/Whirlpool
@@ -90,9 +95,68 @@ var _waterfall_recovery_gear := 9
 var hippo := HippoEncounter.new(HippoSite)
 var drone := ScoutFlight.new(ScoutSite)
 var _scout_input_locked := false
+var raft := CargoRaft.new()
+var raft_recovery_progress := 0.0
 
 func contract() -> Dictionary:
 	return Contracts.job(contract_id)
+
+func can_raft_route() -> bool:
+	return contract_id == "koya_luma"
+
+func boat_has_food() -> bool:
+	return raft.phase == CargoRaft.Phase.IDLE and manifest.has_cargo("Food")
+
+func can_launch_raft() -> bool:
+	if not can_raft_route() or raft.phase != CargoRaft.Phase.IDLE or state != "running" or not ui_screen.is_empty():
+		return false
+	if cruise_active or drone.active() or crossing_active() or velocity.length_squared() > RaftSite.launch_speed_limit ** 2:
+		return false
+	return RaftSite.launch_bounds.has_point(boat_pos) and boat_has_food() and RaftSite.contains_hull(boat_pos, raft_hull_axis(), BOAT_RADIUS)
+
+func raft_hull_axis() -> Vector2:
+	return Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
+
+func launch_raft() -> bool:
+	if not can_launch_raft() or not raft.launch(boat_pos, raft_hull_axis(), BOAT_RADIUS, rocks):
+		return false
+	velocity = Vector2.ZERO
+	engine_throttle = 0.0
+	unload_progress = 0.0
+	unload_notice = ""
+	return true
+
+func can_recover_raft() -> bool:
+	return raft.phase == CargoRaft.Phase.RECOVERY and not cruise_active \
+		and velocity.length_squared() < DOCK_SPEED ** 2 \
+		and raft.position.distance_squared_to(boat_pos) <= RAFT_RECOVERY_DISTANCE ** 2
+
+func raft_blocks_delivery(stop: String) -> bool:
+	return stop == "luma" and raft.phase in [CargoRaft.Phase.DRIFTING, CargoRaft.Phase.RECOVERY]
+
+func raft_notice() -> String:
+	match raft.phase:
+		CargoRaft.Phase.DRIFTING:
+			return "RAFT DRIFTING / Follow on the right, clear of the raft."
+		CargoRaft.Phase.SECURED:
+			if nearby_stop() == "luma":
+				return "HOLD E / Confirm the food delivery." if can_deliver() else "TAP S TO STOP / Moor and hold E to confirm."
+			return "CREW CAUGHT RAFT / Moor at Luma, then hold E."
+		CargoRaft.Phase.RECOVERY:
+			if can_recover_raft():
+				return "HOLD E / Recover the raft food."
+			if raft.position.distance_squared_to(boat_pos) <= RAFT_RECOVERY_DISTANCE ** 2:
+				return "TAP S TO STOP / Hold E to recover the food."
+			if RaftSite.recovery_bounds.has_point(raft.position):
+				return "RAFT MISSED / Approach the marker from the calm water below."
+			return "RAFT STOPPED / Follow the marker to recover the food."
+	if can_launch_raft():
+		return "RAFT LAUNCH / Line up with the left arrows. G to release."
+	if can_raft_route() and boat_has_food() and boat_pos.y >= RaftSite.launch_bounds.position.y - 380.0 and boat_pos.y < RaftSite.launch_bounds.end.y:
+		return "RAFT LAUNCH AHEAD / Stop inside the marked pocket."
+	if unload_notice == RAFT_RECOVERED_NOTICE:
+		return RAFT_RECOVERED_NOTICE
+	return ""
 
 func can_scout_route() -> bool:
 	return travel_sign < 0.0 and contract().get("destination") == "koya"
@@ -363,6 +427,8 @@ func next_stop_position() -> Vector2:
 func complete_order(stop: String) -> bool:
 	if not ui_screen.is_empty() or state != "running" or drone.active() or crossing_active() or nearby_stop() != stop or velocity.length() >= DOCK_SPEED:
 		return false
+	if raft_blocks_delivery(stop):
+		return false
 	var order: Dictionary = manifest.pending_for_stop(stop)
 	var empty_arrival: bool = manifest.orders.is_empty() and stop == contract().destination
 	if order.is_empty() and not empty_arrival:
@@ -373,6 +439,8 @@ func complete_order(stop: String) -> bool:
 		return false
 	if not empty_arrival:
 		manifest.mark_completed(order.id)
+		if stop == "luma" and raft.phase == CargoRaft.Phase.SECURED:
+			raft.reset()
 	run_support = manifest.earned_support()
 	reward_received = run_support > 0
 	if empty_arrival:
@@ -461,7 +529,7 @@ func island_half_width(y: float) -> float:
 	return Layout.island_half_width(y)
 
 func current_at(pos: Vector2) -> Vector2:
-	var current := Layout.current_at(pos)
+	var current := Layout.current_at(pos) + RaftSite.current_at(pos)
 	if is_instance_valid(whirlpool):
 		current += whirlpool.get_velocity(pos)
 	return current
@@ -533,7 +601,7 @@ func setup_inputs() -> void:
 		"accelerate": [KEY_W, KEY_UP], "slow_down": [KEY_S, KEY_DOWN],
 		"deliver": [KEY_E], "restart": [KEY_R],
 		"start_run": [KEY_ENTER], "pause_run": [KEY_ESCAPE],
-		"toggle_fps": [KEY_QUOTELEFT], "depot": [KEY_B], "scout": [KEY_F]
+		"toggle_fps": [KEY_QUOTELEFT], "depot": [KEY_B], "scout": [KEY_F], "release_raft": [KEY_G]
 	}
 	for gear in range(1, 10):
 		bindings["gear_%d" % gear] = [KEY_0 + gear, KEY_KP_0 + gear]
@@ -589,6 +657,8 @@ func reset_run() -> void:
 	waterfall_crossing.reset()
 	hippo.reset()
 	drone.reset()
+	raft.reset()
+	raft_recovery_progress = 0.0
 	_scout_input_locked = false
 	_waterfall_reject_time = 0.0
 	_notice_templates.clear()
@@ -661,6 +731,9 @@ func _physics_process(delta: float) -> void:
 			cruise_active = false
 		elif state == "paused":
 			state = "running"
+	if Input.is_action_just_pressed("release_raft") and not Input.is_action_pressed("deliver") \
+			and not Input.is_action_just_pressed("pause_run") and launch_raft():
+		return
 	# Independent axes preserve forward speed while steering diagonally.
 	if state == "running":
 		if Input.is_action_just_pressed("accelerate"):
@@ -739,6 +812,12 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 		drive_target = Vector2.ZERO
 		hull_axis = Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
 	hippo.advance(delta, boat_pos, hull_axis, BOAT_RADIUS)
+	if raft.phase != CargoRaft.Phase.IDLE and raft.advance(delta, previous_position, boat_pos, raft_hull_axis(), BOAT_RADIUS, rocks):
+		boat_pos = previous_position
+		velocity = Vector2.ZERO
+		cruise_active = false
+		engine_throttle = 0.0
+		drive_target = Vector2.ZERO
 	camera_y = boat_pos.y - (520.0 if travel_sign < 0 else 200.0)
 	fuel = maxf(0, fuel - delta * (0.55 + drive_target.length() * 0.0008) * engine.fuel_multiplier)
 	if not pickup_taken and boat_pos.distance_to(fuel_pickup) < 53:
@@ -759,6 +838,14 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 		unload_progress = 0
 		unload_stop = stop
 		unload_notice = ""
+	if unloading and can_recover_raft():
+		raft_recovery_progress += delta
+		if raft_recovery_progress + 0.00001 >= RAFT_RECOVERY_SECONDS:
+			raft.reset()
+			raft_recovery_progress = 0.0
+			unload_notice = RAFT_RECOVERED_NOTICE
+		return
+	raft_recovery_progress = 0.0
 	if can_deliver() and unloading:
 		unload_progress = minf(UNLOAD_SECONDS, unload_progress + delta)
 		if unload_progress >= UNLOAD_SECONDS:
@@ -777,7 +864,7 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 func can_deliver() -> bool:
 	var stop := nearby_stop()
 	var matching: bool = not manifest.pending_for_stop(stop).is_empty() or (manifest.orders.is_empty() and stop == contract().destination)
-	return state == "running" and not drone.active() and not crossing_active() and matching and velocity.length() < DOCK_SPEED
+	return state == "running" and not drone.active() and not crossing_active() and not raft_blocks_delivery(stop) and matching and velocity.length() < DOCK_SPEED
 
 func resolve_collisions() -> void:
 	var axis := Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS

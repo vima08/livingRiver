@@ -272,5 +272,22 @@
   "FILTERS REQUESTED": "НУЖНЫ ФИЛЬТРЫ",
   "FILTERS RECEIVED": "ФИЛЬТРЫ ДОСТАВЛЕНЫ",
   "Neri's crew installed the delivered water filters.": "Команда Нери установила доставленные фильтры.",
-  "No cargo": "Без груза"
+  "No cargo": "Без груза",
+  "Raft launch": "Спуск плота",
+  "Crew catch": "Приём плота",
+  "Recovery pocket": "Возврат груза",
+  "with crew": "у команды",
+  "on raft": "на плоту",
+  "RAFT DRIFTING / Follow on the right, clear of the raft.": "ПЛОТ НА ВОДЕ / Держитесь правее на безопасном расстоянии.",
+  "CREW CAUGHT RAFT / Moor at Luma, then hold E.": "ПЛОТ ПРИНЯТ / Причальте в Луме и удерживайте E.",
+  "HOLD E / Confirm the food delivery.": "УДЕРЖИВАЙТЕ E / Подтвердите доставку продовольствия.",
+  "TAP S TO STOP / Moor and hold E to confirm.": "НАЖМИТЕ S ДЛЯ ОСТАНОВКИ / Причальте и удерживайте E.",
+  "HOLD E / Recover the raft food.": "УДЕРЖИВАЙТЕ E / Заберите груз с плота.",
+  "TAP S TO STOP / Hold E to recover the food.": "НАЖМИТЕ S ДЛЯ ОСТАНОВКИ / Удерживайте E, чтобы забрать груз.",
+  "RAFT MISSED / Approach the marker from the calm water below.": "ПЛОТ ПРОШЁЛ МИМО / Подойдите к метке по тихой воде снизу.",
+  "RAFT STOPPED / Follow the marker to recover the food.": "ПЛОТ ОСТАНОВИЛСЯ / Заберите груз у метки.",
+  "%s Raft / %d m": "%s Плот / %d м",
+  "RAFT LAUNCH / Line up with the left arrows. G to release.": "СПУСК ПЛОТА / Встаньте по левым стрелкам. G — спуск.",
+  "RAFT LAUNCH AHEAD / Stop inside the marked pocket.": "ВПЕРЕДИ СПУСК ПЛОТА / Остановитесь в отмеченной зоне.",
+  "FOOD RECOVERED / Deliver at Luma or return to the launch.": "ГРУЗ НА БОРТУ / Доставьте его в Луму или вернитесь к месту спуска."
 }

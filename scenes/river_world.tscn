@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/art/scout_mooring.tscn" id="12_mooring"]
 [ext_resource type="PackedScene" path="res://scenes/art/scout_drone.tscn" id="13_drone"]
 [ext_resource type="Script" path="res://scripts/art/scout_survey_art.gd" id="14_survey"]
+[ext_resource type="PackedScene" path="res://scenes/art/cargo_raft_reach.tscn" id="15_raft_reach"]
 
 [node name="RiverWorld" type="Node2D" unique_id=1447157986]
 script = ExtResource("1_view")
@@ -49,6 +50,9 @@ visible = false
 position = Vector2(716.9059, -25480)
 
 [node name="ScoutMooring" parent="." instance=ExtResource("12_mooring")]
+visible = false
+
+[node name="CargoRaftReach" parent="." instance=ExtResource("15_raft_reach")]
 visible = false
 
 [node name="Boat" parent="." unique_id=1409381682 instance=ExtResource("2_boat")]
