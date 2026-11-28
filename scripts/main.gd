@@ -21,6 +21,8 @@ const Contracts = preload("res://scripts/river_contracts.gd")
 const Whirlpool = preload("res://scripts/art/whirlpool_art.gd")
 const Crossing = preload("res://scripts/waterfall_crossing.gd")
 const Waterfall = Layout.DEFAULT_WATERFALL
+const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
+const HippoSite = preload("res://resources/hippo_layout.tres")
 
 @onready var whirlpool: Whirlpool = $RiverWorld/Whirlpool
 
@@ -58,6 +60,7 @@ var depot_notice := ""
 var reset_profile_pending := false
 var pilot_branch := "safe"
 var pilot_waterfall_bypass := true
+var pilot_hippo_wait := false
 var load_preset := "light"
 var manifest: RefCounted = Manifest.new()
 var luma_pos := Vector2.ZERO
@@ -81,6 +84,7 @@ var depot_return_screen := ""
 var waterfall_crossing := Crossing.new()
 var _waterfall_reject_time := 0.0
 var _waterfall_recovery_gear := 9
+var hippo := HippoEncounter.new(HippoSite)
 
 func contract() -> Dictionary:
 	return Contracts.job(contract_id)
@@ -114,6 +118,18 @@ func crossing_height() -> float:
 
 func crossing_active() -> bool:
 	return waterfall_crossing.active
+
+func hippo_notice() -> String:
+	if absf(boat_pos.y - HippoSite.center_y()) > HippoSite.warning_distance:
+		return ""
+	match hippo.phase:
+		HippoEncounter.Phase.WARNING:
+			return "HIPPO AHEAD / Brake before the wait marker (S), or pass left."
+		HippoEncounter.Phase.CROSSING:
+			return "HIPPO CROSSING / Give it room. The left lane is clear."
+		HippoEncounter.Phase.CLEAR:
+			return "CROSSING CLEAR / Continue when ready."
+	return ""
 
 func waterfall_notice() -> String:
 	if _waterfall_reject_time > 0.0:
@@ -489,6 +505,7 @@ func reset_run() -> void:
 	engine_throttle = 0
 	cruise_active = false
 	waterfall_crossing.reset()
+	hippo.reset()
 	_waterfall_reject_time = 0.0
 	_notice_templates.clear()
 	apply_equipped_engine()
@@ -591,6 +608,7 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 	acceleration *= 0.8 if heavy else 1.0
 	var deceleration := 390.0 * (0.85 if heavy else 1.0)
 	var powered_forward := not slowing and throttle > 0.0 and selected_gear != 9
+	var previous_position := boat_pos
 	if crossing_active():
 		waterfall_crossing.advance(delta, powered_forward)
 		boat_pos = waterfall_crossing.position
@@ -616,6 +634,18 @@ func simulate(delta: float, steering: Vector2, braking: bool, unloading: bool) -
 		boat_pos.y = bounded_y
 		velocity.y = 0.0
 	resolve_collisions()
+	var near_hippo := absf(boat_pos.y - hippo.position.y) < 125.0
+	var hull_axis := Vector2.ZERO
+	if near_hippo or hippo.phase == HippoEncounter.Phase.CROSSING:
+		hull_axis = Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
+	if near_hippo and hippo.blocks_boat(previous_position, boat_pos, hull_axis, BOAT_RADIUS + 4.0):
+		boat_pos = previous_position
+		velocity = Vector2.ZERO
+		cruise_active = false
+		engine_throttle = 0.0
+		drive_target = Vector2.ZERO
+		hull_axis = Vector2.DOWN.rotated(boat_angle()) * BOAT_HALF_AXIS
+	hippo.advance(delta, boat_pos, hull_axis, BOAT_RADIUS)
 	camera_y = boat_pos.y - (520.0 if travel_sign < 0 else 200.0)
 	fuel = maxf(0, fuel - delta * (0.55 + drive_target.length() * 0.0008) * engine.fuel_multiplier)
 	if not pickup_taken and boat_pos.distance_to(fuel_pickup) < 53:
@@ -716,6 +746,7 @@ func finish_failure(reason: String) -> void:
 	engine_throttle = 0
 	cruise_active = false
 	waterfall_crossing.reset()
+	hippo.reset()
 	unload_progress = 0
 	play_tone(160, 0.4)
 
@@ -751,14 +782,31 @@ func pilot_controls() -> Array:
 	if Waterfall.pilot_active_at(boat_pos.y):
 		var lookahead_y := boat_pos.y + travel_sign * Waterfall.PILOT_LOOKAHEAD
 		target_x = Waterfall.pilot_x(boat_pos.y, travel_sign, pilot_waterfall_bypass, river_center(lookahead_y) + river_half_width(lookahead_y))
+	var waiting_for_hippo := false
+	var hippo_offset := boat_pos.y - HippoSite.center_y()
+	var lane_weight := 0.0
+	if pilot_hippo_wait and absf(hippo_offset) < HippoSite.warning_distance + 95.0:
+		var pocket: Vector2 = HippoSite.pocket_center(travel_sign)
+		lane_weight = 1.0 - smoothstep(HippoSite.warning_distance - 50.0, HippoSite.warning_distance + 95.0, absf(hippo_offset))
+		target_x = lerpf(target_x, pocket.x, lane_weight)
+		var to_pocket := (pocket.y - boat_pos.y) * travel_sign
+		var braking_rate := 331.5 if manifest.full_load() else 390.0
+		var approach_speed := maxf(0.0, velocity.y * travel_sign)
+		waiting_for_hippo = hippo.phase != HippoEncounter.Phase.CLEAR and to_pocket > -40.0 \
+			and to_pocket <= approach_speed * approach_speed / (2.0 * braking_rate) + 6.0
+	elif not pilot_hippo_wait:
+		# Join the surveyed west lane before the upstream rock and stay west
+		# until the downstream rock is astern. Blend the approach for heavy hulls.
+		lane_weight = smoothstep(-1040.0, -730.0, hippo_offset) * (1.0 - smoothstep(1200.0, 1730.0, hippo_offset))
+		target_x = lerpf(target_x, HippoSite.bypass_center_x, lane_weight)
 	var destination := next_stop_position()
 	if pilot_skip_luma and contract_id == "base_full":
 		destination = dock_pos
 	if absf(boat_pos.y - destination.y) < 600:
 		target_x = destination.x
-	var horizontal := clampf((target_x - boat_pos.x) * 0.025 - velocity.x * 0.004, -1, 1)
+	var horizontal := clampf((target_x - boat_pos.x) * lerpf(0.025, 0.016, lane_weight) - velocity.x * lerpf(0.004, 0.006, lane_weight), -1, 1)
 	var near_dock := boat_pos.distance_to(destination) < 75
-	return [Vector2(horizontal, -1), near_dock, near_dock]
+	return [Vector2(horizontal, -1), near_dock or waiting_for_hippo, near_dock]
 
 func capture_demo() -> void:
 	if DisplayServer.get_name() == "headless":

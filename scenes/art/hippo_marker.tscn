@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/hippo_marker.gd" id="1_art"]
+
+[node name="HippoMarker" type="Node2D"]
+script = ExtResource("1_art")
+
+[node name="Lane" type="Node2D" parent="."]
+
+[node name="Plaque" type="Polygon2D" parent="Lane"]
+polygon = PackedVector2Array(-23, -11, -14, -18, 136, -18, 145, -11, 145, 12, 137, 18, -15, 18, -23, 12)
+color = Color(0.08, 0.25, 0.24, 1)
+
+[node name="Edge" type="Line2D" parent="Lane"]
+points = PackedVector2Array(-23, -11, -14, -18, 136, -18, 145, -11, 145, 12, 137, 18, -15, 18, -23, 12, -23, -11)
+width = 2.0
+default_color = Color(0.72, 0.87, 0.76, 1)
+antialiased = true
+
+[node name="Diamond" type="Polygon2D" parent="Lane"]
+polygon = PackedVector2Array(0, -9, 9, 0, 0, 9, -9, 0)
+color = Color(0.76, 0.92, 0.8, 1)
+
+[node name="Caption" type="Label" parent="Lane"]
+offset_left = 12.0
+offset_top = -17.0
+offset_right = 141.0
+offset_bottom = 17.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 0.87, 1)
+theme_override_font_sizes/font_size = 19
+text = "Outside lane"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Wait" type="Node2D" parent="."]
+visible = false
+
+[node name="Pocket" type="Node2D" parent="Wait"]
+
+[node name="Tint" type="Polygon2D" parent="Wait/Pocket"]
+polygon = PackedVector2Array(-38, -22, -30, -30, 30, -30, 38, -22, 38, 22, 30, 30, -30, 30, -38, 22)
+color = Color(0.19, 0.32, 0.27, 0.36)
+
+[node name="TopLeft" type="Line2D" parent="Wait/Pocket"]
+points = PackedVector2Array(-38, -11, -38, -22, -30, -30, -18, -30)
+width = 3.0
+default_color = Color(0.98, 0.8, 0.52, 1)
+antialiased = true
+
+[node name="TopRight" type="Line2D" parent="Wait/Pocket"]
+points = PackedVector2Array(38, -11, 38, -22, 30, -30, 18, -30)
+width = 3.0
+default_color = Color(0.98, 0.8, 0.52, 1)
+antialiased = true
+
+[node name="BottomLeft" type="Line2D" parent="Wait/Pocket"]
+points = PackedVector2Array(-38, 11, -38, 22, -30, 30, -18, 30)
+width = 3.0
+default_color = Color(0.98, 0.8, 0.52, 1)
+antialiased = true
+
+[node name="BottomRight" type="Line2D" parent="Wait/Pocket"]
+points = PackedVector2Array(38, 11, 38, 22, 30, 30, 18, 30)
+width = 3.0
+default_color = Color(0.98, 0.8, 0.52, 1)
+antialiased = true
+
+[node name="Pause" type="Polygon2D" parent="Wait"]
+polygon = PackedVector2Array(-9, -10, -4, -10, -4, 10, -9, 10, 4, -10, 9, -10, 9, 10, 4, 10)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.98, 0.8, 0.52, 1)
+
+[node name="Caption" type="Label" parent="Wait"]
+offset_left = -196.0
+offset_top = -15.0
+offset_right = -44.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.73, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.24, 0.23, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 20
+text = "Wait here"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Waymark" type="Node2D" parent="."]
+visible = false
+
+[node name="Outline" type="Polygon2D" parent="Waymark"]
+polygon = PackedVector2Array(0, -13, 12, 0, 0, 13, -12, 0)
+color = Color(0.08, 0.25, 0.24, 0.92)
+
+[node name="Inset" type="Polygon2D" parent="Waymark"]
+polygon = PackedVector2Array(0, -8, 7, 0, 0, 8, -7, 0)
+color = Color(0.76, 0.92, 0.8, 0.96)

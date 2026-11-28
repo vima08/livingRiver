@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/hippo_markers.gd" id="1_art"]
+[ext_resource type="PackedScene" path="res://scenes/art/hippo_marker.tscn" id="2_marker"]
+
+[node name="HippoMarkers" type="Node2D"]
+script = ExtResource("1_art")
+
+[node name="NorthLane" parent="." instance=ExtResource("2_marker")]
+
+[node name="SouthLane" parent="." instance=ExtResource("2_marker")]
+
+[node name="NorthWait" parent="." instance=ExtResource("2_marker")]
+kind = 1
+
+[node name="SouthWait" parent="." instance=ExtResource("2_marker")]
+kind = 1
+
+[node name="NorthWaymark" parent="." instance=ExtResource("2_marker")]
+kind = 2
+
+[node name="SouthWaymark" parent="." instance=ExtResource("2_marker")]
+kind = 2

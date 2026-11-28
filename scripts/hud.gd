@@ -178,6 +178,7 @@ class HudCanvas extends Control:
 		var message := Text.t("%s / Next: %s", ["Upstream / north" if game.travel_sign < 0 else "Downstream / south", next_name])
 		var stop: String = game.nearby_stop()
 		var step_notice: String = game.waterfall_notice()
+		var wildlife_notice: String = game.hippo_notice()
 		var threshold: float = game.DOCK_SPEED * game.METERS_PER_WORLD_UNIT * 3.6
 		if not stop.is_empty():
 			if game.manifest.pending_for_stop(stop).is_empty() and not (game.manifest.orders.is_empty() and stop == game.contract().destination):
@@ -196,6 +197,8 @@ class HudCanvas extends Control:
 			message = Text.t("%s / Enter the circle. Tap S to stop.", [next_name])
 		elif not step_notice.is_empty():
 			message = step_notice
+		elif not wildlife_notice.is_empty():
+			message = wildlife_notice
 		elif game.fuel < 22:
 			message = "LOW FUEL / Watch for the refuel buoy."
 		elif not game.whirlpool_notice().is_empty():
@@ -204,11 +207,14 @@ class HudCanvas extends Control:
 			message = "FORK / LEFT: wide, forgiving | RIGHT: stronger southward rapids"
 		elif game.island_half_width(game.boat_pos.y) > 0:
 			message = "RAPIDS / Strong southward flow. Keep clear of rocks." if game.boat_pos.x > game.island_center(game.boat_pos.y) else "WIDE CHANNEL / Gentle southward flow. More room."
-		if stop.is_empty() and step_notice.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
+		if stop.is_empty() and step_notice.is_empty() and wildlife_notice.is_empty() and (game.boat_pos.y - game.next_stop_position().y) * game.travel_sign > 250:
 			message = "STOP PASSED / Brake, select 9 below 8 km/h and return to the landing."
 		if stop.is_empty() and not game.junction_notice().is_empty():
 			message = game.junction_notice()
-		box(Rect2(280, 94, 720, 36), Color(0.035, 0.12, 0.11, 0.94), 8)
+		var notice_width := 720.0
+		if not wildlife_notice.is_empty() and message == wildlife_notice:
+			notice_width = font.get_string_size(Text.t(message), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 32.0
+		box(Rect2(280, 94, notice_width, 36), Color(0.035, 0.12, 0.11, 0.94), 8)
 		text(Vector2(296, 118), message, 15)
 		if not game.unload_notice.is_empty():
 			box(Rect2(280, 198, 720, 86), ink, 8)

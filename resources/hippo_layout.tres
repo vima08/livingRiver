@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hippo_layout.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+start_position = Vector2(955, -2500)
+bend_position = Vector2(760, -2550)
+settle_position = Vector2(615, -2500)
+body_radius = 34.0
+boat_buffer = 12.0
+bypass_center_x = 492.0
+bypass_half_width = 25.0
+pocket_center_x = 737.0
+pocket_offset = 150.0
+pocket_half_width = 38.0
+pocket_half_length = 30.0
+warning_distance = 390.0
+warning_seconds = 1.6
+crossing_seconds = 3.4

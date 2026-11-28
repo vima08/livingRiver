@@ -3,6 +3,8 @@ extends RefCounted
 
 # A data-only model for the editor. It never creates the game controller or services.
 const Layout = preload("res://scripts/river_layout.gd")
+const HippoGeometry = preload("res://resources/hippo_layout.tres")
+const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 
 class PreviewCargo:
 	extends RefCounted
@@ -12,6 +14,14 @@ class PreviewCargo:
 
 	func pending_for_stop(stop: String) -> Array:
 		return [stop] if stop in ["koya", "luma"] else []
+
+class PreviewHippo:
+	extends RefCounted
+
+	var position := Vector2.ZERO
+	var heading := Vector2.LEFT
+	var phase := HippoEncounter.Phase.WARNING
+	var elapsed := 0.0
 
 var camera_y := -520.0
 var boat_pos := Vector2(640, 0)
@@ -28,6 +38,7 @@ var luma_pos := Vector2.ZERO
 var base_pos := Vector2.ZERO
 var neri_pos := Vector2.ZERO
 var manifest := PreviewCargo.new()
+var hippo := PreviewHippo.new()
 
 func _init() -> void:
 	var route: Dictionary = Layout.build()
@@ -37,6 +48,14 @@ func _init() -> void:
 	luma_pos = route.luma_pos
 	base_pos = route.base_pos
 	neri_pos = route.neri_pos
+	set_hippo_preview(0)
+
+func set_hippo_preview(pose: int) -> void:
+	var progress: float = [0.0, 0.56, 1.0][pose]
+	hippo.phase = [HippoEncounter.Phase.WARNING, HippoEncounter.Phase.CROSSING, HippoEncounter.Phase.CLEAR][pose]
+	hippo.position = HippoGeometry.crossing_position(progress)
+	hippo.heading = HippoGeometry.crossing_direction(progress)
+	hippo.elapsed = float(pose)
 
 func river_center(y: float) -> float:
 	return Layout.river_center(y)

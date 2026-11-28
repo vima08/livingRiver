@@ -6,8 +6,10 @@ const Preview = preload("res://scripts/editor/river_preview.gd")
 const RockScene = preload("res://scenes/art/rock.tscn")
 const Layout = preload("res://scripts/river_layout.gd")
 const WATERFALL = Layout.DEFAULT_WATERFALL
+const HIPPO = preload("res://resources/hippo_layout.tres")
+const HippoEncounter = preload("res://scripts/hippo_encounter.gd")
 
-@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall") var preview_region: int = 0:
+@export_enum("Base", "Fork", "Refuel", "Luma", "Koya", "Junction", "Neri", "Whirlpool", "Waterfall", "Hippo") var preview_region: int = 0:
 	set(value):
 		preview_region = value
 		if Engine.is_editor_hint() and is_node_ready():
@@ -15,6 +17,11 @@ const WATERFALL = Layout.DEFAULT_WATERFALL
 @export var preview_southbound := false:
 	set(value):
 		preview_southbound = value
+		if Engine.is_editor_hint() and is_node_ready():
+			_update_preview()
+@export_enum("Early", "Crossing", "Clear") var preview_hippo_pose: int = 0:
+	set(value):
+		preview_hippo_pose = value
 		if Engine.is_editor_hint() and is_node_ready():
 			_update_preview()
 var _locale := ""
@@ -46,6 +53,8 @@ var _waterfall_canopy := PackedVector2Array()
 
 @onready var whirlpool := $Whirlpool
 @onready var waterfall := $Waterfall
+@onready var hippo_art := $Hippo
+@onready var hippo_markers := $HippoMarkers
 
 func _ready() -> void:
 	if Engine.is_editor_hint() or not get_parent().has_method("river_center"):
@@ -62,6 +71,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint() or game is Preview:
 		whirlpool.geometry_changed.connect(_update_preview)
 		WATERFALL.changed.connect(_update_preview)
+		HIPPO.changed.connect(_update_preview)
 		_update_preview()
 
 func _process(_delta: float) -> void:
@@ -78,8 +88,9 @@ func _update_preview() -> void:
 	var whirlpool_center: Vector2 = whirlpool.world_center()
 	var approach_sign := -1.0 if preview_southbound else 1.0
 	var waterfall_view_y: float = WATERFALL.center.y + (WATERFALL.split_half_length - 210.0) * approach_sign
+	var hippo_view_y: float = HIPPO.warning_y(-approach_sign) if preview_hippo_pose == 0 else HIPPO.pocket_center(-approach_sign).y
 	var positions := [0.0, -9200.0, -12400.0, -14500.0, -26000.0, -18500.0, Layout.NERI_Y,
-		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y]
+		whirlpool_center.y + 180.0 * approach_sign, waterfall_view_y, hippo_view_y]
 	var y: float = positions[preview_region]
 	game.boat_pos = Vector2(game.river_center(y), y)
 	if preview_region == 1:
@@ -90,6 +101,9 @@ func _update_preview() -> void:
 		game.boat_pos.x = whirlpool_center.x - whirlpool.radius - 55.0
 	if preview_region == 8:
 		game.boat_pos.x = WATERFALL.shortcut_x(y)
+	if preview_region == 9:
+		game.boat_pos.x = HIPPO.pocket_center_x
+		game.set_hippo_preview(preview_hippo_pose)
 	game.camera_y = y - (200.0 if preview_southbound else 520.0)
 	game.travel_sign = 1.0 if preview_southbound else -1.0
 	_sync_scenes()
@@ -99,6 +113,7 @@ func _sync_scenes() -> void:
 	if not has_node("Boat"):
 		return
 	_sync_whirlpool()
+	_sync_hippo()
 	waterfall.set_camera_y(game.camera_y)
 	if waterfall.visible:
 		waterfall.set_animation_time(game.elapsed)
@@ -137,6 +152,7 @@ func _sync_scenes() -> void:
 			for node in [$BaseLanding, $LumaLanding, $KoyaLanding, $NeriLanding]:
 				node.refresh_locale()
 			waterfall.refresh_locale()
+			hippo_markers.refresh_locale()
 
 func _sync_whirlpool() -> void:
 	var center: Vector2 = whirlpool.world_center()
@@ -146,6 +162,16 @@ func _sync_whirlpool() -> void:
 	if whirlpool.visible:
 		whirlpool.position = Vector2(center.x, screen_y)
 		whirlpool.set_animation_time(game.elapsed)
+
+func _sync_hippo() -> void:
+	var encounter = game.hippo
+	var screen_y: float = encounter.position.y - game.camera_y
+	var margin: float = HIPPO.body_radius * 1.7
+	hippo_art.visible = screen_y > -margin and screen_y < 720.0 + margin
+	if hippo_art.visible:
+		hippo_art.position = Vector2(encounter.position.x, screen_y)
+		hippo_art.set_pose(encounter.heading, HIPPO.body_radius, encounter.elapsed)
+	hippo_markers.sync_view(game.camera_y, encounter.phase == HippoEncounter.Phase.CLEAR)
 
 func _position_asset(node: Node2D, world_position: Vector2, margin: float) -> void:
 	node.position = _screen(world_position)

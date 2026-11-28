@@ -48,7 +48,7 @@ Put the ramp, lip, water marks and markers in native Godot scenes with a gallery
 
 ## Following milestones
 
-The proposed order remains wildlife, drone scouting, cargo raft, persistent aid outcomes, then pirate evasion. Give each a separate narrow plan once the earlier build is ready. The original whirlpool is already playable and remains part of the route network. [Milestone roadmap](seventhSteps.md#proposed-milestones-after-this)
+Milestone 9 plans one hippo crossing. Drone scouting, cargo raft, persistent aid outcomes and pirate evasion follow. [Wildlife plan](ninthSteps.md) · [Milestone roadmap](seventhSteps.md#proposed-milestones-after-this)
 
 ## Ready-to-use implementation task
 

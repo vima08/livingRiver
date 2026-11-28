@@ -43,6 +43,8 @@ The map stays north-up and current zones flow south toward Base. Northbound aid 
 
 Between Base and the island fork, pass through the gap between the rock and the whirlpool. The rotating current affects the boat only inside the visible swirl. The west rim flows upstream, so it pushes against a boat returning to Base.
 
+Near Base, brake before the marked hippo waiting pocket, or follow the diamonds through the outside lane on the left. The river preview's Hippo region shows the early, crossing, and clear phases from either direction. [Wildlife plan](doc/ninthSteps.md)
+
 Between the Neri tributary and Koya, follow the marked left lane at the posted speed for the upstream ramp or downstream drop. The shallow right lane bypasses the step in either direction. The map and briefing quote the bypass distance.
 
 The map shows your saved boat separately from the inspected landing and highlighted job. Click a landing/job or use Tab/Shift-Tab and Enter. Detailed job information scrolls separately while the river stays visible. Choose contract opens the briefing; Cast off launches. Remote landings are inspection-only.
@@ -63,7 +65,7 @@ The starter **River Twin** and alternative **River Triple** are data Resources i
 
 ## Checks and evidence
 
-The current build includes the whirlpool and the waterfall. [Milestone 8 plan](doc/eighthSteps.md) · [Review evidence](doc/workbench.md)
+The current build includes the hippo, whirlpool and waterfall. [Milestone 9 plan](doc/ninthSteps.md) · [Review evidence](doc/workbench.md)
 
 Use the console executable above as `$godotExe`:
 
